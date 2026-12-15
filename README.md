@@ -53,7 +53,8 @@ npm run dev
 - **Google Search Console**。查看 [Google OAuth 授权流程](docs/google-search-console-oauth.md)，按步骤启用 API、注册回调、配置环境变量并在后台授权。
 - **邮件**。配置 Resend API、已验证发件域、内部通知邮箱和 `RESEND_WEBHOOK_SECRET`。投递回调为 `/api/webhooks/resend`。生产客户回执依赖 Turnstile 服务端验证。
 - **AI 草稿与翻译**。从 `TRANSLATION_PROVIDER` 选择 OpenAI 或 DeepSeek，设置对应的 `OPENAI_API_KEY` 或 `DEEPSEEK_API_KEY`。按需要配置 `TRANSLATION_MODEL` 和 `TRANSLATION_API_BASE_URL`。
-- **后台任务**。网站进程和 `node scripts/run-website-jobs.cjs` 使用同一 `PORT` 与 `TEAO_JOBS_SECRET`。可用 `TEAO_JOBS_URL` 显式指定回环地址。Google 数据授权后按北京时间 10 点起同步，待发邮件和异常检查由任务进程处理。
+- **企业微信群询盘通知**。在受控服务端环境配置 `WECOM_INQUIRY_WEBHOOK_URL`，启用后新询盘约一分钟内推送到对应群，标题标注“TEAO 国际独立站｜新询盘”。后台询盘详情可查看推送状态并重试失败任务。部署时通过现有迁移工具应用 `005-inquiry-wecom.sql`，只创建任务表。请求超时后的重试可能出现同编号重复消息，手动重试前先核对群记录。
+- **后台任务**。网站进程和 `node scripts/run-website-jobs.cjs` 使用同一 `PORT` 与 `TEAO_JOBS_SECRET`。可用 `TEAO_JOBS_URL` 显式指定回环地址。Google 数据授权后按北京时间 10 点起同步，待发邮件、企业微信通知和异常检查由任务进程处理。
 
 对已有 SQLite 开发库先查看待应用迁移，再执行应用：
 

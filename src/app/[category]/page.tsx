@@ -1,3 +1,5 @@
+import { getAlternateUrls } from "@/lib/i18n";
+import { catalogPage, catalogUrl, pageItems, type CatalogQuery } from "@/lib/catalog-page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -7,6 +9,7 @@ import { mapDbProduct, getProductUrl } from "@/lib/products";
 import { JsonLdScript, collectionPageSchema, breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
 import type { CategoryInfo } from "@/types";
 import { CategoryHero } from "@/components/products/CategoryHero";
+import { SelectionTools } from "@/components/products/SelectionTools";
 import { CategoryTabs } from "@/components/products/CategoryTabs";
 import { ProductListClient } from "@/components/products/ProductListClient";
 import { ApplicationContent } from "@/components/products/ApplicationContent";
@@ -16,20 +19,17 @@ import { getCategorySeo } from "@/lib/seo-keywords";
 import Link from "next/link";
 import { damperSelection, getDamperInquiryUrl, type DamperSelectionCategory } from "@/lib/growth-content";
 
-export const revalidate = 60;
-
 const VALID_CATEGORIES = ["gear-damper", "axial-damper", "glove-box-damper", "latch", "other"];
 
-export async function generateStaticParams() {
-  return VALID_CATEGORIES.map((category) => ({ category }));
-}
-
 interface Props {
+  searchParams: Promise<CatalogQuery>;
   params: Promise<{ category: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { category } = await params;
+  const page = catalogPage(await searchParams);
+  if (!page) notFound();
   if (!VALID_CATEGORIES.includes(category)) return { title: "Category Not Found" };
 
   const catRow = await db.select().from(categories).where(eq(categories.slug, category)).get();
@@ -39,11 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = seo.title.replace(/\s*\|\s*TEAO$/i, "");
 
   return {
-    title,
+    title: page === 1 ? title : `${title} – Page ${page}`,
     description: seo.description,
     keywords: [...seo.keywords, ...seo.aliases, "TEAO"],
     alternates: {
-      canonical: `/${category}`,
+      canonical: catalogUrl(`/${category}`, page),
+      languages: page === 1 ? getAlternateUrls(`/${category}`) : undefined,
     },
     openGraph: {
       title: seo.title,
@@ -59,8 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function CategoryPage({ params }: Props) {
+export default async function CategoryPage({ params, searchParams }: Props) {
   const { category } = await params;
+  const page = catalogPage(await searchParams);
+  if (!page) notFound();
 
   if (!VALID_CATEGORIES.includes(category)) notFound();
 
@@ -86,7 +89,9 @@ export default async function CategoryPage({ params }: Props) {
     .filter((p) => p.isActive)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const productItems = mappedProducts.map((p) => ({
+  const visible = pageItems(mappedProducts, page);
+  if (page > 1 && !visible.length) notFound();
+  const productItems = visible.map((p) => ({
     name: `${p.model} – ${p.name}`,
     url: getProductUrl(p),
   }));
@@ -96,7 +101,7 @@ export default async function CategoryPage({ params }: Props) {
     seo.description,
     productItems,
     {
-      url: `/${category}`,
+      url: catalogUrl(`/${category}`, page),
       keywords: [...seo.keywords, ...seo.aliases],
       about: [...seo.keywords.slice(0, 8), ...seo.aliases],
     },
@@ -118,10 +123,14 @@ export default async function CategoryPage({ params }: Props) {
       <div className={category === "gear-damper" ? "gear-catalog" : undefined}>
         <CategoryHero category={categoryInfo} />
         <CategoryTabs current={category} />
-        <section className="section !pt-8 !pb-12">
+        <section className="section !pt-4 !pb-12">
+          <ProductListClient key={catalogUrl(`/${category}`, page)} initialPage={page} products={mappedProducts} category={categoryInfo} />
+          <div className="shell mt-8">
+            <SelectionTools category={categoryInfo?.slug} />
+          </div>
           {selection && (
             <div className="shell">
-              <aside aria-labelledby="selection-guide" className="mb-8 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-5 sm:p-6">
+              <aside aria-labelledby="selection-guide" className="mt-5 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-5 sm:p-6">
                 <h2 id="selection-guide" className="text-xl font-extrabold text-[#111827]">How to select a damper</h2>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#4B5563]">{selection.selection}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -133,11 +142,21 @@ export default async function CategoryPage({ params }: Props) {
               </aside>
             </div>
           )}
-          <ProductListClient products={mappedProducts} category={categoryInfo} />
         </section>
       </div>
       <CategoryExplainer category={categoryInfo} />
       <ApplicationContent category={categoryInfo} />
+      {categoryFAQ.length > 0 && (
+        <section className="shell pb-10" aria-labelledby="category-questions">
+          <h2 id="category-questions" className="mb-4 text-xl font-bold">Frequently asked questions</h2>
+          {categoryFAQ.map(({ q, a }) => (
+            <details key={q} className="border-t border-gray-200 py-4">
+              <summary className="cursor-pointer font-semibold">{q}</summary>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{a}</p>
+            </details>
+          ))}
+        </section>
+      )}
       <InquiryCTA />
     </>
   );

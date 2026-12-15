@@ -1,9 +1,6 @@
 import { Repeat2, Gauge, ArrowLeftRight, Wrench, Thermometer, ArrowDownToLine, Volume2, VolumeX } from "lucide-react";
+import { cycleLifeLabel, withUnit } from "@/lib/products";
 import type { Product } from "@/types";
-
-function fmt(n: number) {
-  return n.toLocaleString("en-US");
-}
 
 interface StatCardProps {
   icon: React.ReactNode;
@@ -30,12 +27,12 @@ function StatCard({ icon, label, value }: StatCardProps) {
 export function PerformanceStats({ product }: { product: Product }) {
   const stats: { icon: React.ReactNode; label: string; value: string }[] = [];
 
-  // Durability cycles — available for ALL products
-  if (product.durability?.cycles) {
+  const cycleLife = cycleLifeLabel(product);
+  if (cycleLife) {
     stats.push({
       icon: <Repeat2 size={18} />,
       label: "Durability",
-      value: `≥ ${fmt(product.durability.cycles)} cycles`,
+      value: cycleLife,
     });
   }
 
@@ -63,7 +60,7 @@ export function PerformanceStats({ product }: { product: Product }) {
     stats.push({
       icon: <Gauge size={18} />,
       label: "Hard Torque",
-      value: `${product.hard_torque} ${unit}`,
+      value: withUnit(product.hard_torque, unit),
     });
   }
 
@@ -71,8 +68,8 @@ export function PerformanceStats({ product }: { product: Product }) {
   if (product.force_range) {
     stats.push({
       icon: <ArrowDownToLine size={18} />,
-      label: "Force Range",
-      value: product.force_range,
+      label: "Operating Force",
+      value: withUnit(product.force_range, "N"),
     });
   }
 
@@ -81,7 +78,7 @@ export function PerformanceStats({ product }: { product: Product }) {
     stats.push({
       icon: <ArrowDownToLine size={18} />,
       label: "Press Force",
-      value: `${product.hard_force} N`,
+      value: withUnit(product.hard_force, "N"),
     });
   }
 

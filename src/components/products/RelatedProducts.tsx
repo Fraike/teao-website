@@ -1,7 +1,7 @@
 import type { Product } from "@/types";
 import Link from "next/link";
 import Image from "next/image";
-import { formatTorque, getProductUrl } from "@/lib/products";
+import { formatTorque, getProductUrl, operatingForceLabel } from "@/lib/products";
 
 const PLACEHOLDER = "/images/products/gear-damper/GearDamperSingle.webp";
 
@@ -22,7 +22,7 @@ export function RelatedProducts({
       </h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {display.map((product) => {
-          const torqueLabel = formatTorque(product);
+          const rating = formatTorque(product) || operatingForceLabel(product);
           return (
             <Link
               key={product.slug}
@@ -50,8 +50,8 @@ export function RelatedProducts({
                 <h3 className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-tight text-[#111827] transition-colors group-hover:text-[#ED7606]">
                   {product.name}
                 </h3>
-                {torqueLabel && (
-                  <p className="mt-1 text-[11px] text-[#6B7280] tabular-nums">{torqueLabel}</p>
+                {rating && (
+                  <p className="mt-1 text-[11px] text-[#6B7280] tabular-nums">{rating}</p>
                 )}
               </div>
             </Link>

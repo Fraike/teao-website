@@ -207,7 +207,6 @@ export default function ProductForm({ initial, isNew }: Props) {
               set("category", cat);
               if (cat === "latch") {
                 if (!form.soundType) set("soundType", "audible");
-                if (!form.hardForce) set("hardForce", "6");
               }
             }}>
               <option value="gear-damper">齿轮阻尼器 / Gear Damper</option>
@@ -452,7 +451,7 @@ export default function ProductForm({ initial, isNew }: Props) {
                 <option value="gf.cm">gf·cm</option>
                 <option value="kgf.cm">kgf·cm</option>
                 <option value="N·m">N·m</option>
-                <option value="N">N</option>
+                {form.torque?.unit === "N" && <option value="N">N（旧数据）</option>}
               </select>
             </div>
           </div>
@@ -468,16 +467,16 @@ export default function ProductForm({ initial, isNew }: Props) {
           </div>
         )}
 
-        {/* Latch: press force + sound type */}
-        {form.category === "latch" && (
+        {/* Force is also used by synchronizers. */}
+        {(form.category === "latch" || form.category === "other" || form.forceRange || form.hardForce) && (
           <>
             <div className="grid sm:grid-cols-3 gap-4">
               <div>
-                <label className={labelClass}>按压力 / Hard Force</label>
+                <label className={labelClass}>按压力 / Press Force</label>
                 <input className={inputClass} value={form.hardForce} onChange={(e) => set("hardForce", e.target.value)} placeholder="例如 6.0" />
               </div>
               <div>
-                <label className={labelClass}>力值范围 / Force Range</label>
+                <label className={labelClass}>操作力 / Operating Force</label>
                 <input className={inputClass} value={form.forceRange} onChange={(e) => set("forceRange", e.target.value)} placeholder="例如 15–50 N" />
               </div>
               <div>
@@ -494,7 +493,7 @@ export default function ProductForm({ initial, isNew }: Props) {
               </div>
             </div>
             <div className="mt-3 px-3 py-2 rounded-lg bg-[#F3F4F6] text-[11px] text-[#6B7280] font-medium">
-              锁扣按按压力录入，公开商品页显示力值范围。
+              操作力可填单值或范围，单位为 N。按压力单独填写，未知时留空。
             </div>
           </>
         )}

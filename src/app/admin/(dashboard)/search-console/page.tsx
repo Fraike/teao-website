@@ -1,6 +1,6 @@
 import { adminErrorLabel } from "@/lib/admin-labels";
 import { readSearchConsoleOverview } from "@/lib/search-console";
-import { keywordLabels, type SearchMetrics } from "@/lib/search-console-google";
+import { landingOpportunities, searchDataStale, keywordLabels, type SearchMetrics } from "@/lib/search-console-google";
 import { getGoogleConfig } from "@/lib/search-console-oauth";
 import { SyncButton } from "./SyncButton";
 
@@ -22,6 +22,10 @@ const keywordGroupLabels: Record<string, string> = {
   [keywordLabels["rotary-gear"]]: "齿轮式旋转阻尼器",
   [keywordLabels.gear]: "齿轮式阻尼器",
   [keywordLabels.rotary]: "旋转阻尼器",
+  [keywordLabels.supplier]: "齿轮 / 旋转阻尼器厂家与供应商",
+  [keywordLabels.automotive]: "汽车阻尼器厂家与供应商",
+  [keywordLabels.custom]: "定制齿轮 / 旋转阻尼器",
+  [keywordLabels.small]: "小型齿轮 / 旋转阻尼器",
 };
 
 type MetricsRow = Omit<SearchMetrics, "ctr"> & { label: string };
@@ -66,6 +70,8 @@ export default async function SearchConsolePage({ searchParams }: {
   const { connection } = await searchParams;
   const overview = await readSearchConsoleOverview().catch(() => null);
   const report = overview?.report;
+  const opportunities = landingOpportunities(report?.reports["query-page"] ?? []);
+  const stale = searchDataStale(overview?.lastFinished, report?.end);
   const connectionNotice = connection === "connected"
     ? "Google 已连接。点击「立即同步」获取历史搜索数据。"
     : connection === "no-property"
@@ -89,7 +95,12 @@ export default async function SearchConsolePage({ searchParams }: {
             <div><dt className="inline font-semibold">网站资源</dt><dd className="ml-2 inline">{overview.property ?? "未连接"}</dd></div>
             <div><dt className="inline font-semibold">已定稿数据截至</dt><dd className="ml-2 inline">{report?.end ?? "待同步"}</dd></div>
             <div><dt className="inline font-semibold">上次完整同步（北京时间）</dt><dd className="ml-2 inline">{overview.lastFinished ? dateTime.format(overview.lastFinished) : "待同步"}</dd></div>
-            <div><dt className="inline font-semibold">同步状态</dt><dd className="ml-2 inline">{overview.running ? "同步中" : overview.lastError ? "需要处理" : overview.lastFinished ? "已完成" : "待同步"}</dd></div>
+            <div><dt className="inline font-semibold">同步状态</dt><dd className="ml-2 inline">{overview.running ? "同步中" : overview.lastError ? "需要处理" : stale ? "数据更新延迟" : overview.lastFinished ? "已完成" : "待同步"}</dd></div>
+            {stale && !overview.running && !overview.lastError && (
+              <div role="alert" className="text-amber-800">
+                超过 48 小时未完成同步，或已定稿数据落后超过 7 天。请先点击「立即同步」，若提示授权失效，请重新连接 Google。
+              </div>
+            )}
             {overview.lastError && <div role="alert" className="text-red-700">{adminErrorLabel(overview.lastError, "搜索数据同步失败，请检查连接后重试。")}</div>}
           </dl>
           {configured && (
@@ -117,6 +128,23 @@ export default async function SearchConsolePage({ searchParams }: {
           <MetricsTable title="重点产品搜索词" rows={report.keywordRows.map(row => ({
             ...row, label: keywordGroupLabels[row.label] ?? row.label,
           }))} />
+          <section className="space-y-3">
+            <h2 className="font-bold">重点词落地页优化</h2>
+            <p className="text-sm text-gray-600">
+              各词组可重叠，请勿相加。以下按搜索词与页面组合筛选，展示至少 10 次且点击率不超过 1%，每组按展示量列出前 10 项。平均排名用于分组参考。
+            </p>
+            {Object.entries({
+              snippet: "优先检查标题和摘要（平均排名前 10）",
+              ranking: "优先检查内容与内链（平均排名 10 以后）",
+            }).map(([key, title]) => (
+              <MetricsTable key={key} title={title} rows={opportunities[key as keyof typeof opportunities].slice(0, 10).map(row => ({
+                ...row, label: `${row.secondDimension} · ${row.dimension}`,
+              }))} />
+            ))}
+            {!opportunities.snippet.length && !opportunities.ranking.length && (
+              <p className="text-sm text-gray-600">当前统计期没有符合条件的搜索词与页面组合。</p>
+            )}
+          </section>
           {Object.entries({
             page: "热门落地页",
             query: "热门搜索词",

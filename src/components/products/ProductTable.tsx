@@ -5,9 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowUpRight, Cog, Gauge, Ruler, Wrench, Volume2, VolumeX,
-  RotateCw, CircleDot, MoveHorizontal, Wind, Zap,
+  RotateCw, CircleDot, MoveHorizontal, Wind,
 } from "lucide-react";
-import { formatTorque, getTorqueRange, formatMount, findSpecValue, getProductUrl } from "@/lib/products";
+import { cardDimension, operatingForceLabel, formatTorque, getTorqueRange, formatMount, findSpecValue, getProductUrl } from "@/lib/products";
 
 const PLACEHOLDER = "/images/products/gear-damper/GearDamperSingle.webp";
 
@@ -41,14 +41,9 @@ function SpecPill({
 
 function parseForceValue(value?: string) {
   if (!value) return null;
-  const match = value.match(/[\d.]+/);
+  const match = value.match(/\d+(?:\.\d+)?/g);
   if (!match) return null;
-  return Number(match[0]);
-}
-
-function formatForceLabel(value?: string) {
-  if (!value) return null;
-  return value.replace(/\s*N$/i, " N").replace(/(\d)N$/i, "$1 N");
+  return Math.max(...match.map(Number));
 }
 
 function niceForceMax(value: number) {
@@ -68,7 +63,7 @@ export function ProductTable({ products }: { products: Product[] }) {
         const torqueRange = getTorqueRange(product);
 
         // Category-specific specs
-        const dia = findSpecValue(product, "尺寸");
+        const dimension = cardDimension(product);
         const teeth = findSpecValue(product, "teeth");
         const mod = findSpecValue(product, "module");
         const mount = formatMount(product.assembly_method);
@@ -76,13 +71,12 @@ export function ProductTable({ products }: { products: Product[] }) {
         const angle = findSpecValue(product, "角度限制");
         const stroke = findSpecValue(product, "行程");
         const principle = findSpecValue(product, "原理类型");
-        const operatingForce = findSpecValue(product, "操作力") || product.force_range || product.hard_force;
+        const operatingForce = operatingForceLabel(product);
 
-        const forceValue = parseForceValue(product.hard_force);
+        const forceValue = parseForceValue(operatingForce);
         const forceScaleMax = forceValue ? niceForceMax(forceValue * 1.45) : null;
         const forceWidth =
           forceValue && forceScaleMax ? Math.max(10, Math.min(100, (forceValue / forceScaleMax) * 100)) : 0;
-        const forceLabel = formatForceLabel(product.hard_force);
 
         return (
           <article
@@ -132,15 +126,15 @@ export function ProductTable({ products }: { products: Product[] }) {
 
               {/* Torque / Force bar */}
               <div className="mt-3">
-                {product.category === "latch" ? (
+                {operatingForce ? (
                   <div className="rounded-xl border border-[#FFE3C2] bg-gradient-to-br from-[#FFFAF5] to-[#FFF7ED] px-3.5 py-2.5">
                     <div className="mb-1.5 flex items-center justify-between gap-3">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[#9CA3AF]">
                         <Wrench size={13} className="text-[#ED7606]" />
-                        Press force
+                        Operating force
                       </span>
                       <span className="text-[11px] font-semibold text-[#111827] tabular-nums">
-                        {forceLabel ?? "—"}
+                        {operatingForce}
                       </span>
                     </div>
                     <div className="relative h-3 overflow-hidden rounded-full bg-white shadow-inner ring-1 ring-[#FFE3C2]">
@@ -196,7 +190,7 @@ export function ProductTable({ products }: { products: Product[] }) {
                   <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
                     {product.category === "gear-damper" && (
                       <>
-                        <SpecPill icon={<Ruler size={12} />} label="Dia" value={dia} accent />
+                        <SpecPill icon={<Ruler size={12} />} label={dimension.label} value={dimension.value} accent />
                         <SpecPill icon={<Cog size={12} />} label="Teeth" value={teeth} />
                         <SpecPill icon={<Cog size={12} />} label="M" value={mod} />
                         <SpecPill icon={<Wrench size={12} />} label="Mount" value={mount} />
@@ -205,7 +199,7 @@ export function ProductTable({ products }: { products: Product[] }) {
 
                     {product.category === "axial-damper" && (
                       <>
-                        <SpecPill icon={<Ruler size={12} />} label="Dia" value={dia} accent />
+                        <SpecPill icon={<Ruler size={12} />} label={dimension.label} value={dimension.value} accent />
                         <SpecPill icon={<CircleDot size={12} />} label="Inner" value={innerDia} />
                         <SpecPill icon={<RotateCw size={12} />} label="Angle" value={angle} />
                       </>
@@ -226,14 +220,13 @@ export function ProductTable({ products }: { products: Product[] }) {
                           value={product.sound_type === "audible" ? "Audible" : "Silent"}
                           accent
                         />
-                        <SpecPill icon={<Zap size={12} />} label="Force" value={operatingForce} accent />
                       </>
                     )}
 
                     {product.category === "other" && (
                       <>
                         {Object.entries(product.specifications)
-                          .filter(([, v]) => v != null && v !== "")
+                          .filter(([key, v]) => key !== "Force" && key !== "操作力" && v != null && v !== "")
                           .slice(0, 4)
                           .map(([key, value]) => (
                             <SpecPill key={key} icon={<Ruler size={12} />} label={key} value={String(value)} />

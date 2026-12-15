@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 
 const ENGINEERING_CAPABILITIES = [
   { icon: Gauge, title: "High Torque, Small Size", description: "Achieving high torque output in compact, space-constrained damper designs." },
-  { icon: Clock, title: "Extended Lifespan", description: "Material and design optimization validated to >100,000 cycles for extended product life." },
+  { icon: Clock, title: "Cycle Life Testing", description: "We test repeated motion under specified loads and operating conditions. Check the individual model for its cycle life rating." },
   { icon: Thermometer, title: "Wide Temperature Range", description: "Consistent damping performance across ambient conditions from -40°C to +110°C." },
   { icon: Target, title: "Unidirectional Damping", description: "Precision-controlled damping in a single direction — open smooth, close firm." },
   { icon: Sliders, title: "Tailored Performance", description: "Damping profiles tuned to your specific torque, speed and motion-feel requirements." },
@@ -109,6 +109,7 @@ export default function QualityPage() {
         <div className="shell">
           <Reveal>
             <SectionHead
+              as="h1"
               eyebrow="Quality Control"
               title="Validated quality for every damper."
               description="IATF 16949 certified system with 100% torque testing, 100% visual inspection and batch traceability from raw material to finished product."

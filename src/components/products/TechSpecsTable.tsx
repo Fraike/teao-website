@@ -1,3 +1,5 @@
+import { specificationRows } from "@/lib/products";
+
 const TECH_PARAM_LABELS: Record<string, string> = {
   teeth_count: "Teeth Count",
   module: "Module",
@@ -8,29 +10,6 @@ const TECH_PARAM_LABELS: Record<string, string> = {
   total_height: "Total Height",
 };
 
-const SPEC_LABELS: Record<string, string> = {
-  "尺寸": "Dia",
-  "内径": "Inner Dia",
-  "角度限制": "Angle",
-  "行程": "Stroke",
-  "原理类型": "Type",
-  "操作力": "Operating Force",
-  "Outer Diameter": "Outer Diameter",
-  "Inner Dia": "Inner Dia",
-  "Total Height": "Total Height",
-  "Total Length": "Total Length",
-  "Total Width": "Total Width",
-  "Clip Width": "Clip Width",
-  "Teeth Outer Diameter": "Teeth Outer Dia",
-  "Teeth Height": "Teeth Height",
-  "Positioning Hole": "Positioning Hole",
-  "Hard Torque": "Hard Torque",
-  "Direction": "Direction",
-  "Force": "Force",
-  "Stroke": "Stroke",
-  "Material": "Material",
-};
-
 export function TechSpecsTable({
   specifications,
   tech_params,
@@ -38,20 +17,22 @@ export function TechSpecsTable({
   specifications: Record<string, string>;
   tech_params?: Record<string, string | number>;
 }) {
+  const rows = specificationRows(specifications);
+
   return (
     <div className="h-full rounded-xl border border-[#E5E7EB] bg-white p-5">
       <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#111827] mb-5">
         Technical Specifications
       </h2>
       <div className="overflow-hidden rounded-lg border border-[#E5E5E5]">
-        {Object.entries(specifications).map(([key, value], i) => (
+        {rows.map(({ key, label, value }, i) => (
           <div
             key={key}
             className={`flex justify-between px-5 py-3.5 ${
               i % 2 === 0 ? "bg-[#F8F9FA]" : "bg-white"
             }`}
           >
-            <span className="text-sm text-[#6B7280] font-medium">{SPEC_LABELS[key] ?? key}</span>
+            <span className="text-sm text-[#6B7280] font-medium">{label}</span>
             <span className="text-sm text-[#111827] font-bold tabular-nums">{value}</span>
           </div>
         ))}

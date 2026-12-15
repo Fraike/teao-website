@@ -5,7 +5,7 @@ import type { Product } from "@/types";
 import Link from "next/link";
 import Image from "next/image";
 import { Volume2, VolumeX } from "lucide-react";
-import { formatTorque, getTorqueRange, formatMount, findSpecValue, getProductUrl } from "@/lib/products";
+import { cardDimension, operatingForceLabel, formatTorque, getTorqueRange, formatMount, findSpecValue, getProductUrl } from "@/lib/products";
 
 const PLACEHOLDER = "/images/products/gear-damper/GearDamperSingle.webp";
 
@@ -14,7 +14,7 @@ export function ProductCardMobile({ product }: { product: Product }) {
   const torqueLabel = formatTorque(product);
   const torqueRange = getTorqueRange(product);
 
-  const dia = findSpecValue(product, "尺寸");
+  const dimension = cardDimension(product);
   const teeth = findSpecValue(product, "teeth");
   const mod = findSpecValue(product, "module");
   const mount = formatMount(product.assembly_method);
@@ -22,7 +22,7 @@ export function ProductCardMobile({ product }: { product: Product }) {
   const angle = findSpecValue(product, "角度限制");
   const stroke = findSpecValue(product, "行程");
   const principle = findSpecValue(product, "原理类型");
-  const operatingForce = findSpecValue(product, "操作力") || product.force_range || product.hard_force;
+  const operatingForce = operatingForceLabel(product);
 
   return (
     <div className="lg:hidden rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-[0_2px_12px_rgba(17,24,39,0.02)] hover:border-[#ED7606]/25 hover:shadow-[0_8px_24px_rgba(237,118,6,0.06)] transition-all duration-300">
@@ -68,16 +68,10 @@ export function ProductCardMobile({ product }: { product: Product }) {
           </div>
 
           {/* Torque / Force bar */}
-          {product.category === "latch" ? (
+          {operatingForce ? (
             <div className="mt-1.5 text-[11px] flex items-center gap-2">
-              <span className="text-[9px] font-medium uppercase tracking-[0.06em] text-[#9CA3AF]">Force</span>
-              <span className="font-semibold text-[#111827]">{product.hard_force || "—"}</span>
-              {product.sound_type && (
-                <span className={`inline-flex items-center gap-0.5 text-[10px] font-medium ${product.sound_type === "audible" ? "text-[#ED7606]" : "text-[#6B7280]"}`}>
-                  {product.sound_type === "audible" ? <Volume2 size={12} /> : <VolumeX size={12} />}
-                  {product.sound_type === "audible" ? "Audible" : "Silent"}
-                </span>
-              )}
+              <span className="text-[9px] font-medium uppercase tracking-[0.06em] text-[#9CA3AF]">Operating force</span>
+              <span className="font-semibold text-[#111827]">{operatingForce}</span>
             </div>
           ) : torqueRange ? (
             <div className="mt-1.5">
@@ -105,7 +99,7 @@ export function ProductCardMobile({ product }: { product: Product }) {
             <div className="flex items-center gap-2 text-[10px] text-[#6B7280] flex-wrap">
               {product.category === "gear-damper" && (
                 <>
-                  {dia && <MobileSpec label="Dia" value={dia} accent />}
+                  {dimension.value && <MobileSpec label={dimension.label} value={dimension.value} accent />}
                   {teeth != null && <MobileSpec label="Teeth" value={teeth} />}
                   {mod != null && <MobileSpec label="M" value={mod} />}
                   {mount && <MobileSpec label="Mount" value={mount} />}
@@ -113,7 +107,7 @@ export function ProductCardMobile({ product }: { product: Product }) {
               )}
               {product.category === "axial-damper" && (
                 <>
-                  {dia && <MobileSpec label="Dia" value={dia} accent />}
+                  {dimension.value && <MobileSpec label={dimension.label} value={dimension.value} accent />}
                   {innerDia && <MobileSpec label="Inner" value={innerDia} />}
                   {angle && <MobileSpec label="Angle" value={angle} />}
                 </>
@@ -132,13 +126,12 @@ export function ProductCardMobile({ product }: { product: Product }) {
                       <span className="font-normal">{product.sound_type === "audible" ? "Audible" : "Silent"}</span>
                     </span>
                   )}
-                  {operatingForce && <MobileSpec label="Force" value={operatingForce} />}
                 </>
               )}
               {product.category === "other" && (
                 <>
                   {Object.entries(product.specifications)
-                    .filter(([, v]) => v != null && v !== "")
+                    .filter(([key, v]) => key !== "Force" && key !== "操作力" && v != null && v !== "")
                     .slice(0, 3)
                     .map(([key, value]) => (
                       <MobileSpec key={key} label={key} value={String(value)} />

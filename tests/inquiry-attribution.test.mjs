@@ -21,3 +21,21 @@ test("retains only bounded attribution fields and strips URL queries", () => {
   assert.equal(result.injected, undefined);
   assert.equal(parseInquiryAttribution(null), null);
 });
+
+test("AI referrals require a recognized host or source and paid traffic takes priority", () => {
+  const visit = (query, referrer = "") => getVisitSource(new URL("https://teao-damper.com/" + query), referrer);
+  for (const domain of ["chatgpt.com", "www.perplexity.ai", "claude.ai", "gemini.google.com", "copilot.microsoft.com", "chat.deepseek.com"]) {
+    assert.equal(visit("", "https://" + domain + "/private").channel, "ai");
+  }
+  assert.equal(visit("?utm_source=chatgpt.com").channel, "ai");
+  assert.equal(visit("?utm_source=chatgpt&utm_medium=cpc").channel, "paid");
+  assert.equal(visit("", "https://chatgpt.com.example.org").channel, "referral");
+  assert.equal(visit("", "https://google.com/search?q=AI").channel, "organic");
+});
+
+test("entry page is separate from landing and submission and never stores parameters", () => {
+  const visit = { channel: "ai", landingPage: "/news/guide.html", entryPage: "/compare?model=rd-t015", submissionPage: "/contact" };
+  assert.equal(parseInquiryAttribution(visit).entryPage, "/compare");
+  assert.equal(parseInquiryAttribution({ ...visit, entryPage: "//example.org" }).entryPage, null);
+  assert.equal(parseInquiryAttribution({ ...visit, entryPage: undefined }).entryPage, null);
+});

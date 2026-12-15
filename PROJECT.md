@@ -52,7 +52,7 @@
 
 1. **准备候选目录。** 在服务器独立目录检出获准发布的完整提交 SHA。让候选目录的 `data/` 和 `public/uploads/` 指向生产的持久化目录。核对 SQLite 及其 WAL 文件位于同一持久化目录。生产环境文件留在受控位置，由候选目录引用；运行 `npm ci` 后执行 `bash scripts/deploy.sh --check-config <SHA>`。脚本检查提交、环境变量和 SQLite 路径。第三方连接和凭据有效性按下面的验收步骤确认。
 2. **配置并构建。** 保留现有 `AUTH_SECRET` 和 Resend 发件配置，配置 Resend 签名回调 `/api/webhooks/resend`、绑定正式域名的 Turnstile、运营任务密钥、AI 服务及 [生产 Google OAuth](docs/google-search-console-oauth.md#生产配置和验收清单)。Turnstile 公钥随前端构建发布，配置后再运行 `npm run build`。网站与任务使用同一套服务端环境和端口。
-3. **迁移现有生产库。** 在候选目录运行 `node scripts/migrate-website-operations.cjs --db data/teao.db` 查看待执行项。数据库操作获准后，追加 `--apply` 执行四个增量迁移，记录脚本输出的备份路径。然后执行 `bash scripts/deploy.sh --check <SHA>`，确认构建产物和迁移记录就绪。
+3. **迁移现有生产库。** 在候选目录运行 `node scripts/migrate-website-operations.cjs --db data/teao.db` 查看待执行项。数据库操作获准后，追加 `--apply` 仅执行未应用的迁移。本版包含 001 至 005，已完成前四项的环境只需新增 `005-inquiry-wecom.sql`。切换前执行 `node scripts/migrate-website-operations.cjs --db data/teao.db --require-current`。启用群通知时，在生产环境执行 `node scripts/check-website-release.cjs --require-wecom`，确保网站和任务进程都加载同一份配置。记录脚本输出的备份路径。然后执行 `bash scripts/deploy.sh --check <SHA>`，确认构建产物和迁移记录就绪。
 4. **切换网站和运营任务。** 在确认发布后，停掉旧运营任务（如已运行），再切换网站进程。在候选目录使用 `pm2 start ecosystem.config.cjs --only teao-website`，同名旧进程需先从 PM2 移除。核对正式域名首页、产品筛选、详情、后台登录，以及 `/api/health` 的 HTTP 200 和纯文本 `ok`。网站检查通过后，用同一配置启动 `teao-website-jobs`。
 5. **验证真实链路。** 使用指定测试邮箱提交一条测试询盘，核对入库、业务邮箱通知、客户回执和 Resend 送达回调；再核对 AI 草稿、Google 正式授权和首次同步。配置外部监控同时检查 `/api/health` 的状态码和响应正文。验证通过后保存 PM2 进程配置，并于下一次调度核对同步时间。
 6. **回滚。** 如网站或询盘验收失败，先停止新运营任务，再移除新网站进程，按已记录的配置启动上一版本。保留生产数据库、增量表和切换期间写入的询盘。若确需恢复数据库备份，先核对切换期间的数据变动并按独立数据操作取得确认。

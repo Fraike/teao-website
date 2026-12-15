@@ -40,6 +40,33 @@ export default async function OperationsPage() {
         ))}
       </section>
       <section>
+        <h2 className="text-lg font-bold">各渠道询盘质量与跟进</h2>
+        <p className="my-3 text-sm text-slate-600">
+          按询盘提交时间比较最近两个 28 天。人工回复只统计本期有效询盘，自动回执不计入。AI 平台引荐仅含可识别的来源。未同意分析或缺少归因信息的询盘归入未知。
+        </p>
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table className="w-full whitespace-nowrap text-left text-sm">
+            <thead className="bg-slate-50">
+              <tr>{["渠道", "本期入库", "待判断", "垃圾", "本期有效", "上期有效", "有效增减", "有效且已人工回复"].map(label => <th key={label} className="p-3">{label}</th>)}</tr>
+            </thead>
+            <tbody>
+              {summary.channels.map(row => {
+                const delta = Number(row.valid) - Number(row.prior_valid);
+                return (
+                  <tr key={String(row.channel)} className="border-t border-slate-100">
+                    <th scope="row" className="p-3 font-medium">{inquiryChannelLabels[String(row.channel)] ?? "未知"}</th>
+                    {["received", "pending", "spam", "valid", "prior_valid"].map(key => <td key={key} className="p-3">{Number(row[key])}</td>)}
+                    <td className="p-3">{delta > 0 ? "+" : ""}{delta}</td>
+                    <td className="p-3">{Number(row.replied)} / {Number(row.valid)}</td>
+                  </tr>
+                );
+              })}
+              {!summary.channels.length && <tr><td colSpan={8} className="p-3">两个统计期内均无询盘。</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section>
         <h2 className="mb-3 text-lg font-bold">询盘落地页及渠道（近 28 天）</h2>
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-left text-sm">

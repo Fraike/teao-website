@@ -37,7 +37,7 @@ export default function AutomotiveApplicationsPage() {
     },
     {
       q: "What is the difference between a gear damper and an axial damper in vehicle interiors?",
-      a: "A gear damper, also called a rotary damper, is commonly used where rotational motion can be controlled through a gear or sector. An axial damper, also called a barrel damper, fits compact linear or hinge-adjacent layouts where space is limited.",
+      a: "A gear damper, also called a rotary damper, is commonly used where rotational motion can be controlled through a gear or sector. An axial damper, also called a barrel damper, can fit at the hinge when the shaft profile and available space match the model drawing.",
     },
     {
       q: "What should be checked before selecting an EV charging port cover damper?",

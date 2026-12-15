@@ -34,7 +34,7 @@ const jaFaq = [
 const deFaq = [
   {
     q: "Wer ist TEAO?",
-    a: "Dongguan TEAO Electronic Technology Co., Ltd. ist ein Dämpferhersteller, gegründet 2001 in Shenzhen, China. Heute sitzt TEAO in Dongguan, Guangdong, mit mehr als 20 Jahren Dämpfererfahrung, 200+ Mitarbeitenden und globalen B2B-Kunden.",
+    a: "Dongguan Teao Electronic Technology Co., Ltd. ist ein Dämpferhersteller, gegründet 2001 in Shenzhen, China. Heute sitzt TEAO in Dongguan, Guangdong, mit mehr als 20 Jahren Dämpfererfahrung, 200+ Mitarbeitenden und globalen B2B-Kunden.",
   },
   {
     q: "Was stellt TEAO her?",
@@ -109,7 +109,7 @@ export const MANUFACTURER_FACTS_COPY = {
     intro:
       "TEAO ist ein B2B-Hersteller für Standard- und kundenspezifische Dämpfer für Automotive, Haushaltsgeräte, Sanitärtechnik, Medizin und Industrie.",
     facts: [
-      ["Firmenname", "Dongguan TEAO Electronic Technology Co., Ltd."],
+      ["Firmenname", "Dongguan Teao Electronic Technology Co., Ltd."],
       ["Gegründet", "2001"],
       ["Standort", "Dongguan, Guangdong, China"],
       ["Zertifizierungen", "IATF 16949 / ISO 14001"],

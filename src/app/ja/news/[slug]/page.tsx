@@ -1,3 +1,4 @@
+import { articleBody } from "@/lib/growth-content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -100,7 +101,7 @@ export default async function LocalizedNewsDetailPage({ params }: Props) {
     slug: sourceSlug,
     title: article.title,
     summary: article.summary,
-    content: article.content,
+    content: articleBody(article.content),
     image: article.image,
     category: article.category as "company" | "quality" | "engineering",
     isPublished: Boolean(article.isPublished),
@@ -150,7 +151,7 @@ export default async function LocalizedNewsDetailPage({ params }: Props) {
 
           <div
             className="news-article-body mt-10 rounded-[24px] border border-[#E5E7EB] bg-white px-5 py-7 shadow-[0_22px_64px_rgba(17,24,39,0.06)] prose prose-lg max-w-none text-[#333333] leading-relaxed sm:px-8 sm:py-9 lg:px-10"
-            dangerouslySetInnerHTML={{ __html: article.content }}
+            dangerouslySetInnerHTML={{ __html: articleBody(article.content) }}
           />
 
           <div className="mt-12 border-t border-[#E5E7EB] pt-8">

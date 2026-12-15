@@ -4,7 +4,7 @@ import { categories, news, newsTranslations, productTranslations, products } fro
 import type { Locale } from "@/lib/i18n";
 import { withLocale } from "@/lib/i18n";
 import { env } from "@/lib/env";
-import { getProductUrl, mapDbProduct } from "@/lib/products";
+import { cycleLifeLabel, getProductUrl, mapDbProduct } from "@/lib/products";
 import { getAboutCopy } from "@/lib/about-i18n";
 import { getManufacturerFactsCopy } from "@/lib/manufacturer-facts-i18n";
 
@@ -74,7 +74,7 @@ ${cat.description}
 - **Description:** ${description}
 ${p.torque ? `- **Torque Range:** ${p.torque.min}–${p.torque.max} ${p.torque.unit}` : ""}
 ${p.durability?.temperature ? `- **Operating Temperature:** ${p.durability.temperature}` : ""}
-${p.durability?.cycles ? `- **Cycle Life:** ${p.durability.cycles.toLocaleString()} ${p.durability.cycles_unit || "cycles"}` : ""}
+${p.durability?.cycles ? `- **Cycle Life:** ${cycleLifeLabel(p)}` : ""}
 ${features?.length ? `- **Features:** ${features.join(", ")}` : ""}
 ${applications?.length ? `- **Applications:** ${applications.join(", ")}` : ""}
 - **URL:** ${BASE}${withLocale(getProductUrl(p), locale)}

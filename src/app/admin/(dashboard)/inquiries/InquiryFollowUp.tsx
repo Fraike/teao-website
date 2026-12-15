@@ -10,7 +10,12 @@ type MailJob = {
   body: string | null; approvedBy: string | null; lastError: string | null;
   sentAt: string | null;
 };
-type Details = { draft: Draft | null; mail: MailJob[] };
+type WecomJob = {
+  id: string; status: "pending" | "processing" | "sent" | "failed";
+  attempts: number; lastError: string | null; sentAt: string | null;
+};
+type Details = { draft: Draft | null; mail: MailJob[]; wecom: WecomJob | null };
+const wecomStatuses = { pending: "待发送", processing: "处理中", sent: "推送成功", failed: "失败" };
 
 const button = "rounded border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-40";
 const select = "block rounded border border-slate-300 bg-white px-2 py-1.5";
@@ -77,7 +82,9 @@ export function InquiryFollowUp({ id, email, status, quality, attribution, onUpd
     <section className="mt-4 space-y-4 border-t border-slate-200 pt-4">
       {source && (
         <p className="break-words text-sm text-slate-600">
-          {inquiryChannelLabels[source.channel] ?? source.channel} · {source.source ?? "未知来源"} · {source.landingPage} → {source.submissionPage ?? "未知提交页面"}
+          {inquiryChannelLabels[source.channel] ?? source.channel} · {source.source ?? "未知来源"} · 首次落地 {source.landingPage}
+          {source.entryPage && source.entryPage !== source.landingPage && ` → 询盘入口 ${source.entryPage}`}
+          {` → 提交 ${source.submissionPage ?? "未知提交页面"} · ${source.locale.toUpperCase()}`}
           {source.campaign ? ` · ${source.campaign}` : ""}
         </p>
       )}
@@ -119,6 +126,25 @@ export function InquiryFollowUp({ id, email, status, quality, attribution, onUpd
             }}>审核并发送</button>
         </div>
       </div>
+      {details && (
+        <div className="rounded border border-slate-200 p-3 text-sm">
+          <h3 className="font-semibold">企业微信群通知</h3>
+          {details.wecom ? (
+            <div className="mt-2 space-y-2">
+              <p>{wecomStatuses[details.wecom.status]} · 已尝试 {details.wecom.attempts} 次
+                {details.wecom.sentAt && <time className="ml-2">{new Date(details.wecom.sentAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}</time>}
+              </p>
+              {details.wecom.lastError && <p className="text-red-700">{details.wecom.lastError}</p>}
+              {details.wecom.status === "failed" && <button className={button} disabled={busy}
+                onClick={() => {
+                  if (confirm("请先核对群内是否已有该询盘通知。请求超时可能造成重复推送，确定重试吗？")) {
+                    void change("retry-wecom", { jobId: details.wecom!.id }, "企业微信通知已加入重试队列。");
+                  }
+                }}>重试推送</button>}
+            </div>
+          ) : <p className="mt-2 text-slate-500">该询盘没有企业微信通知任务。</p>}
+        </div>
+      )}
       {!!details?.mail.length && (
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">邮件记录</h3>

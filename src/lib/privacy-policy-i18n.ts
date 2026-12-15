@@ -47,6 +47,7 @@ const PRIVACY_POLICY_COPY = {
     contactText: "プライバシーに関するご質問やご依頼は、TEAOまでご連絡ください:",
     download: "ポリシーをダウンロード",
     sections: [
+      { title: "プライバシー設定とアクセス解析", body: "プライバシー設定はこのブラウザーに180日間保存されます。任意のアクセス解析は同意後に開始され、ページ閲覧、操作、問い合わせの流入元を測定します。フッターの Privacy Settings からいつでも変更でき、同意を撤回すると任意のセッション識別子が削除されます。問い合わせフォームでは Cloudflare Turnstile による不正利用対策を行います。Plausible が設定されている場合も解析の選択に従います。" },
       {
         title: "収集する情報",
         body: "お問い合わせを送信する際、氏名、会社名、メールアドレス、電話番号、国、関心のある製品、年間数量、メッセージ内容など、お客様が提供する連絡先およびプロジェクト情報を収集します。",
@@ -79,6 +80,7 @@ const PRIVACY_POLICY_COPY = {
     contactText: "Bei Datenschutzfragen oder Anfragen kontaktieren Sie TEAO unter",
     download: "Richtlinie herunterladen",
     sections: [
+      { title: "Datenschutzeinstellungen und Analyse", body: "Ihre Datenschutzeinstellungen werden 180 Tage in diesem Browser gespeichert. Optionale Analysen beginnen nach Ihrer Zustimmung und erfassen Seitenaufrufe, Interaktionen und Anfragequellen. Unter Privacy Settings in der Fußzeile können Sie die Auswahl ändern. Beim Widerruf werden optionale Sitzungskennungen gelöscht. Anfrageformulare verwenden Cloudflare Turnstile zum Schutz vor Missbrauch. Falls Plausible konfiguriert ist, folgt es Ihrer Analyseauswahl." },
       {
         title: "Welche Informationen wir erfassen",
         body: "Wenn Sie eine Anfrage senden, erfassen wir die von Ihnen bereitgestellten Kontakt- und Projektinformationen, z. B. Name, Unternehmen, E-Mail, Telefon, Land, Produktinteresse, Jahresmenge und Nachrichteninhalt.",

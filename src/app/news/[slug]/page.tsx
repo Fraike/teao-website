@@ -1,3 +1,4 @@
+import { getAlternateUrls } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { existsSync } from "fs";
@@ -9,10 +10,10 @@ import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { JsonLdScript, newsArticleSchema, breadcrumbSchema, speakableSchema, faqPageSchema } from "@/lib/structured-data";
 import { getReadingTime, formatReadingTime } from "@/lib/reading-time";
-import { getProductUrl } from "@/lib/products";
+import { formatTorque, getProductUrl, mapDbProduct } from "@/lib/products";
 import { ShareButtons } from "@/components/products/ShareButtons";
 import { env } from "@/lib/env";
-import { damperGuides, damperSelection, getDamperInquiryUrl, getGuideBody } from "@/lib/growth-content";
+import { articleBody, damperGuides, damperSelection, getDamperInquiryUrl, getGuideBody } from "@/lib/growth-content";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = damperGuides[article.slug];
   const seoTitle = guide?.title ?? (article.seoTitle || article.title);
   const summary = guide?.summary ?? article.summary;
-  const title = `${seoTitle} | TEAO News`;
+  const title = { absolute: `${seoTitle} | ${guide ? "TEAO" : "TEAO News"}` };
   const keywords = article.keywords?.split(",").map((k: string) => k.trim()) || [];
   const canonicalUrl = `${env.SITE_URL}/news/${article.slug}.html`;
   const heroImage = getArticleHeroImage(article.image);
@@ -74,6 +75,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     keywords,
     alternates: {
       canonical: canonicalUrl,
+      languages: getAlternateUrls(`/news/${article.slug}.html`),
     },
     openGraph: {
       title: seoTitle || article.title,
@@ -106,7 +108,7 @@ export default async function NewsDetailPage({ params }: Props) {
   const title = guide?.title ?? article.title;
   const summary = guide?.summary ?? article.summary;
   const selectionModels = guide && selection
-    ? await db.select({ slug: products.slug, model: products.model, category: products.category })
+    ? await db.select()
       .from(products)
       .where(and(
         eq(products.isActive, 1),
@@ -114,7 +116,7 @@ export default async function NewsDetailPage({ params }: Props) {
         inArray(products.slug, [...selection.models]),
       ))
       .orderBy(products.sortOrder)
-      .all()
+      .all().then(rows => rows.map(mapDbProduct))
     : [];
 
   // Parse related products
@@ -145,7 +147,7 @@ export default async function NewsDetailPage({ params }: Props) {
     slug: article.slug,
     title,
     summary,
-    content: guideBody ? `${guideBody.beforeSelection}\n${guideBody.afterSelection}` : article.content,
+    content: guideBody ? `${guideBody.beforeSelection}\n${guideBody.afterSelection}` : articleBody(article.content),
     image: heroImage || article.image,
     category: article.category as "company" | "quality" | "engineering",
     isPublished: Boolean(article.isPublished),
@@ -221,6 +223,12 @@ export default async function NewsDetailPage({ params }: Props) {
             <p className="article-summary mt-5 max-w-[720px] text-base leading-relaxed text-[#6B7280] sm:text-lg">
               {summary}
             </p>
+            {guide && selection && (
+              <nav aria-label="Model selection" className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-orange-700">
+                <Link href={`/${guide.category}`} className="hover:underline">Browse {selection.name.toLowerCase()} →</Link>
+                <a href="#related-damper-selection" className="hover:underline">Jump to selection details ↓</a>
+              </nav>
+            )}
           </header>
 
           {/* Hero Image */}
@@ -272,26 +280,40 @@ export default async function NewsDetailPage({ params }: Props) {
             )}
 
           {/* Content Body */}
-          <div className={articleBodyClass} dangerouslySetInnerHTML={{ __html: guideBody?.beforeSelection ?? article.content }} />
+          <div className={articleBodyClass} dangerouslySetInnerHTML={{ __html: guideBody?.beforeSelection ?? articleBody(article.content) }} />
           {guide && selection && (
             <section aria-labelledby="related-damper-selection" className="mt-6 rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-5 sm:p-6">
-              <h2 id="related-damper-selection" className="text-xl font-extrabold text-[#111827]">Compare {selection.name.toLowerCase()}</h2>
+              <h2 id="related-damper-selection" className="scroll-mt-28 text-xl font-extrabold text-[#111827]">Compare {selection.name.toLowerCase()}</h2>
               <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">{selection.selection}</p>
               {selectionModels.length > 0 && (
-                <ul className="mt-4 flex flex-wrap gap-2" aria-label="Example TEAO models">
-                  {selectionModels.map((product) => (
-                    <li key={product.slug}>
-                      <Link href={getProductUrl(product)} className="inline-flex rounded-md border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-bold text-[#111827] hover:underline" data-analytics-event="product_click" data-analytics-target-type="product" data-analytics-target-id={product.slug} data-analytics-source="article_selection">
-                        {product.model}
-                      </Link>
-                    </li>
-                  ))}
+                <ul className="mt-4 grid gap-2 sm:grid-cols-3" aria-label="Example TEAO models">
+                  {selectionModels.map(product => {
+                    const specs = product.specifications;
+                    const details = guide.category === "glove-box-damper"
+                      ? [specs["原理类型"], (specs.Stroke || specs["行程"]) && `${specs.Stroke || specs["行程"]} stroke`,
+                          specs["Total Length"] && `${specs["Total Length"]} overall`]
+                      : [formatTorque(product), specs.Module && `Module ${specs.Module}`, specs.Teeth && `${specs.Teeth} teeth`];
+                    return (
+                      <li key={product.slug}>
+                        <Link href={getProductUrl(product)} className="block h-full rounded-lg border border-orange-100 bg-white p-3 text-sm hover:border-orange-400" data-analytics-event="product_click" data-analytics-target-type="product" data-analytics-target-id={product.slug} data-analytics-source="article_selection">
+                          <strong className="text-orange-800">{product.model} →</strong>
+                          <span className="mt-1 block leading-relaxed text-slate-600">{details.filter(Boolean).join(" · ")}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 <Link href={getDamperInquiryUrl(guide.category, selection.application)} className="btn btn-primary" data-analytics-event="cta_click" data-analytics-target-type="category" data-analytics-target-id={guide.category} data-analytics-source="article_selection">
                   Ask about your application
                 </Link>
+                {selectionModels.length >= 2 && (
+                  <Link href={{ pathname: "/compare", query: { category: guide.category, model: selectionModels.map(p => p.slug) } }}
+                    className="text-sm font-bold text-orange-800 hover:underline">
+                    Compare these models →
+                  </Link>
+                )}
                 <Link href={`/${guide.category}`} className="text-sm font-bold text-[#9A4D06] hover:underline">Browse all models</Link>
               </div>
             </section>

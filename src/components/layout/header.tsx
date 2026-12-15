@@ -27,11 +27,12 @@ export default function Header() {
   const { locale, path: currentPath } = stripLocale(pathname || "/");
   const copy = getUiCopy(locale);
   const currentLanguageLabel = locale === "ja" ? "日本語" : locale === "de" ? "Deutsch" : "EN";
+  const translatedPath = ["/selection-guide", "/compare", "/glossary"].includes(currentPath) ? "/products" : currentPath;
   const localeLinks = [
     { label: "English", href: currentPath, code: "EN" },
     { label: "中文", href: "https://www.chinateao.com/", external: true, code: "CN" },
-    { label: "日本語", href: withLocale(currentPath, "ja"), code: "JA" },
-    { label: "Deutsch", href: withLocale(currentPath, "de"), code: "DE" },
+    { label: "日本語", href: withLocale(translatedPath, "ja"), code: "JA" },
+    { label: "Deutsch", href: withLocale(translatedPath, "de"), code: "DE" },
   ].filter((item) => item.code !== (locale === "ja" ? "JA" : locale === "de" ? "DE" : "EN"));
   const categoryLabels: Record<string, string> = {
     "gear-damper": copy.footer.links.gearDampers,

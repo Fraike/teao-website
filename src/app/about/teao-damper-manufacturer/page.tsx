@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLdScript, faqPageSchema, breadcrumbSchema } from "@/lib/structured-data";
+import { JsonLdScript, breadcrumbSchema } from "@/lib/structured-data";
 import { SITE_CONFIG } from "@/lib/constants";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "TEAO Damper Manufacturer | IATF 16949 Certified Factory Facts",
   description:
-    "Complete manufacturer profile for Dongguan TEAO Electronic Technology Co., Ltd. — IATF 16949 certified, 80M unit annual capacity, 20+ years of damper manufacturing, 5 product lines, quality control, and quotation process.",
+    "Complete manufacturer profile for Dongguan Teao Electronic Technology Co., Ltd. — IATF 16949 certified, 80M unit annual capacity, 20+ years of damper manufacturing, 5 product lines, quality control, and quotation process.",
   keywords: [
     "TEAO damper manufacturer",
     "TEAO manufacturer facts",
@@ -96,41 +96,6 @@ const manufacturerOrgSchema = {
   ],
 };
 
-const manufacturerFAQ = [
-  {
-    q: "Who is TEAO?",
-    a: "Dongguan TEAO Electronic Technology Co., Ltd. (brand: TEAO) is a professional damper manufacturer founded in 2001 in Shenzhen, China. Now headquartered in Dongguan, Guangdong Province, TEAO has 200+ employees, 20+ years of focused damper manufacturing experience, and serves 200+ customers worldwide.",
-  },
-  {
-    q: "What does TEAO manufacture?",
-    a: "TEAO manufactures 5 product lines: Gear Dampers (rotary damping), Axial Dampers (linear damping), Glove Box Dampers (automotive soft-open), Latches (push-push mechanisms), and Custom Modules (application-specific). Products include over 100 damping and cushioning solutions for automotive, appliance, bathroom, medical, and industrial applications.",
-  },
-  {
-    q: "What certifications does TEAO hold?",
-    a: "TEAO holds IATF 16949 automotive quality management certification (since 2016, originally TS 16949), ISO 14001 environmental management certification, High-Tech Enterprise recognition, and has 20+ patented technologies.",
-  },
-  {
-    q: "What is TEAO's annual production capacity?",
-    a: "TEAO has an annual production capacity of 80 million units, supported by 20 production lines, 11 automated testing lines, and in-house capabilities covering mold making, injection molding, automated assembly, and testing. 6% of turnover is invested in R&D.",
-  },
-  {
-    q: "What quality control does TEAO perform?",
-    a: "TEAO performs 100% torque testing on every unit, 100% visual inspection, and maintains full batch traceability from raw material to finished product. Dampers are validated across a temperature range of -40°C to +110°C with lifecycle durability exceeding 100,000 cycles. The in-house laboratory has 12 equipment types across mechanical, environmental, durability, and precision measurement categories.",
-  },
-  {
-    q: "What industries does TEAO serve?",
-    a: "TEAO serves 5 industries: Automotive (OEM and Tier-1 suppliers — glove boxes, armrests, cup holders, charge ports, interior storage), Home Appliances (washer lids, refrigerator flaps, cooker covers), Bathroom & Sanitary (toilet seats, cabinet doors), Medical (equipment enclosures, access panels), and Industrial (access doors, enclosures).",
-  },
-  {
-    q: "How can I request a quotation from TEAO?",
-    a: "Contact info@chinateao.com or use the contact form at teao-damper.com/contact. TEAO's team responds within 24 hours and delivers a technical proposal within 2-3 working days. Include your application requirements, torque target, estimated annual volume, and drawing for the fastest response.",
-  },
-  {
-    q: "Where is TEAO located?",
-    a: "TEAO is located at No. 2, Huangjiang North Third Street, Huangjiang Town, Dongguan City, Guangdong Province (523750), China. Global website: teao-damper.com. Chinese website: chinateao.com.",
-  },
-];
-
 const breadcrumbItems = [
   { name: "Home", url: BASE },
   { name: "About", url: `${BASE}/about` },
@@ -148,7 +113,7 @@ const dtClass =
   "text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#9CA3AF] mb-0.5";
 const ddClass = "text-[15px] lg:text-[16px] font-bold text-[#111827]";
 
-function DlCard({ term, desc }: { term: string; desc: string }) {
+function DlCard({ term, desc }: { term: string; desc: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] p-4 lg:p-5">
       <dt className={dtClass}>{term}</dt>
@@ -212,7 +177,6 @@ export default function ManufacturerFactsPage() {
   return (
     <>
       <JsonLdScript data={manufacturerOrgSchema} />
-      <JsonLdScript data={faqPageSchema(manufacturerFAQ)} />
       <JsonLdScript data={breadcrumbSchema(breadcrumbItems)} />
 
       {/* Breadcrumb */}
@@ -260,7 +224,7 @@ export default function ManufacturerFactsPage() {
           <dl className={dlGridClass}>
             <DlCard
               term="Full Legal Name"
-              desc="Dongguan TEAO Electronic Technology Co., Ltd."
+              desc="Dongguan Teao Electronic Technology Co., Ltd."
             />
             <DlCard term="Brand" desc="TEAO" />
             <DlCard term="Founded" desc="2001, Shenzhen Dongsheng Technology Park" />
@@ -283,7 +247,7 @@ export default function ManufacturerFactsPage() {
           <H2>What Does TEAO Manufacture?</H2>
           <p className="text-[#6B7280] text-[15px] leading-relaxed mb-6 max-w-[720px]">
             TEAO manufactures over 100 damping and cushioning solutions across
-            five product lines: rotary dampers, linear dampers, latches,
+            five product lines: gear dampers, axial dampers, latches,
             synchronizers, and custom modules. Each product line can be tuned
             for torque, damping direction, and mounting configuration.
           </p>
@@ -325,10 +289,9 @@ export default function ManufacturerFactsPage() {
                   <td className="px-4 py-3 font-bold text-[#111827]">
                     Axial Dampers
                   </td>
-                  <td className="px-4 py-3 text-[#6B7280]">Linear damping</td>
+                  <td className="px-4 py-3 text-[#6B7280]">Hinge motion control</td>
                   <td className="px-4 py-3 text-[#6B7280]">
-                    Controlled opening, closing and sliding motion for glove
-                    boxes, center consoles, and push-pull mechanisms
+                    Controlled rotation of grab handles, armrests and hinged lids
                   </td>
                   <td className="px-4 py-3 text-[#111827] font-medium">
                     TAD-18
@@ -455,8 +418,8 @@ export default function ManufacturerFactsPage() {
               desc="-40°C to +110°C"
             />
             <DlCard
-              term="Lifecycle Durability"
-              desc=">100,000 cycles validated"
+              term="Lifecycle Tester Range"
+              desc=">100,000 cycles"
             />
             <DlCard
               term="PPAP Support"
@@ -667,8 +630,9 @@ export default function ManufacturerFactsPage() {
 
           <H3>Commercial Terms</H3>
           <dl className={dlGridClass}>
-            <DlCard term="Contact Email" desc="info@chinateao.com" />
-            <DlCard term="WhatsApp" desc="+86 188 1393 5128" />
+            <DlCard term="Contact Email" desc={
+              <a href={`mailto:${SITE_CONFIG.email}`} className="hover:text-[#B95708] hover:underline">{SITE_CONFIG.email}</a>
+            } />
             <DlCard term="Response Time" desc="Within 24 hours" />
             <DlCard
               term="Quotation Lead Time"

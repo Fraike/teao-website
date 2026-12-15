@@ -11,7 +11,8 @@ const CATEGORY_HERO_DATA: Record<string, HeroCopy> = {
   },
   "axial-damper": {
     title: "Axial Dampers",
-    subtitle: "Linear damping for controlled opening, closing and sliding motion.",
+    alternateName: "Barrel Dampers",
+    subtitle: "Compare barrel dampers by torque, shaft fit and mounting space for hinged components.",
   },
   "glove-box-damper": {
     title: "Glove Box Dampers",
@@ -36,10 +37,10 @@ export function CategoryHero({ category }: { category?: CategoryInfo }) {
   const data = category ? CATEGORY_HERO_DATA[category.slug] ?? DEFAULT_HERO : DEFAULT_HERO;
 
   return (
-    <section className="pt-28 pb-10 lg:pt-36 lg:pb-14">
+    <section className="pt-20 pb-5 lg:pt-24 lg:pb-7">
       <div className="shell">
         <Breadcrumb category={category?.slug} />
-        <h1 className="mt-5 text-[clamp(34px,4.5vw,56px)] leading-[0.96] tracking-[-0.04em] font-black text-[#111827]">
+        <h1 className="mt-3 text-[clamp(34px,4.5vw,56px)] leading-[0.96] tracking-[-0.04em] font-black text-[#111827]">
           {data.title}
           {data.alternateName && (
             <span className="mt-2.5 block text-base font-semibold leading-snug tracking-normal text-[#4B5563] sm:text-lg">
@@ -47,7 +48,7 @@ export function CategoryHero({ category }: { category?: CategoryInfo }) {
             </span>
           )}
         </h1>
-        <p className="mt-4 text-[#666666] text-[17px] max-w-[640px] leading-relaxed">
+        <p className="mt-2 text-[#666666] text-sm sm:text-base max-w-[640px] leading-relaxed">
           {data.subtitle}
         </p>
       </div>

@@ -51,6 +51,23 @@ if (env.TURSO_DATABASE_URL || env.TURSO_AUTH_TOKEN) {
 }
 if (!existsSync("data/teao.db")) errors.push("The production SQLite file is missing from the release directory.");
 
+if (env.WECOM_INQUIRY_WEBHOOK_URL) {
+  let valid = false;
+  try {
+    const url = new URL(env.WECOM_INQUIRY_WEBHOOK_URL);
+    valid = url.origin === "https://qyapi.weixin.qq.com" && url.pathname === "/cgi-bin/webhook/send"
+      && !url.username && !url.password && url.searchParams.getAll("key").length === 1
+      && Boolean(url.searchParams.get("key")?.trim());
+  } catch {
+    // Never log a webhook URL or a parsing exception that might include it.
+  }
+  if (!valid) errors.push("WECOM_INQUIRY_WEBHOOK_URL is invalid.");
+} else if (process.argv.includes("--require-wecom")) {
+  errors.push("WECOM_INQUIRY_WEBHOOK_URL is required for this release.");
+} else {
+  console.warn("WECOM_INQUIRY_WEBHOOK_URL is missing. Group notifications are disabled.");
+}
+
 const port = env.PORT || "3000";
 if (env.TEAO_JOBS_URL) {
   let valid = false;

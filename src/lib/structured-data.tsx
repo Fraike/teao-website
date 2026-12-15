@@ -1,3 +1,4 @@
+import { cycleLifeLabel, formatTorque, operatingForceLabel, specificationRows, withUnit } from "@/lib/products";
 import type { Product, NewsItem } from "@/types";
 import { SITE_CONFIG } from "@/lib/constants";
 import { env } from "@/lib/env";
@@ -119,32 +120,20 @@ export function productSchema(product: Product, categoryName?: string) {
       ? product.images
       : [{ url: product.image, alt: product.name }];
 
-  const torqueProps =
-    product.torque
-      ? [
-          {
-            "@type": "PropertyValue",
-            name: "Torque Range",
-            value: `${product.torque.min}–${product.torque.max} ${product.torque.unit}`,
-          },
-        ]
-      : [];
   const productProperties = [
-    ...torqueProps,
-    propertyValue("Damper Type", categoryName),
+    propertyValue("Torque", formatTorque(product)),
+    ...specificationRows(product.specifications)
+      .filter(({ label, value }) => value && value !== "-" && label !== "Operating Force")
+      .map(({ label, value }) => propertyValue(label, value)),
+    propertyValue("Product Type", categoryName),
     propertyValue("Damping Direction", product.buffer_direction),
     propertyValue("Mounting Method", product.assembly_method),
-    propertyValue("Force Range", product.force_range),
-    propertyValue("Hard Torque", product.hard_torque),
-    propertyValue("Hard Force", product.hard_force),
+    propertyValue("Operating Force", operatingForceLabel(product)),
+    propertyValue("Hard Torque", product.hard_torque && product.torque ? withUnit(product.hard_torque, product.torque.unit) : product.hard_torque),
+    propertyValue("Press Force", product.hard_force ? withUnit(product.hard_force, "N") : null),
     propertyValue("Sound Type", product.sound_type),
     propertyValue("Temperature Range", product.durability?.temperature ?? product.durability?.temperature_value),
-    propertyValue(
-      "Cycle Life",
-      product.durability?.cycles
-        ? `${product.durability.cycles}${product.durability.cycles_unit ? ` ${product.durability.cycles_unit}` : " cycles"}`
-        : null,
-    ),
+    propertyValue("Cycle Life", cycleLifeLabel(product)),
     ...(product.applications || []).slice(0, 6).map((application) => propertyValue("Application", application)),
     ...(product.characteristics || []).slice(0, 6).map((characteristic) => propertyValue("Characteristic", characteristic)),
     ...(product.materials || []).slice(0, 6).map((material) => propertyValue(`Material: ${material.part}`, material.material)),
@@ -167,16 +156,6 @@ export function productSchema(product: Product, categoryName?: string) {
       url: BASE,
     },
     ...(productProperties.length > 0 && { additionalProperty: productProperties }),
-    offers: {
-      "@type": "Offer",
-      availability: "https://schema.org/InStock",
-      businessFunction: "https://purl.org/goodrelations/v1#Sell",
-      itemCondition: "https://schema.org/NewCondition",
-      seller: {
-        "@type": "Organization",
-        name: SITE_CONFIG.name,
-      },
-    },
     ...(categoryName && { category: categoryName }),
     ...(product.tags?.length && {
       keywords: product.tags,

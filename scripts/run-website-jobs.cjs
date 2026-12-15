@@ -43,6 +43,15 @@ async function mail() {
   }
 }
 
+async function wecom() {
+  try {
+    const response = await post("/api/internal/inquiry-wecom/run", {}, 90000);
+    if (!response.ok) console.error(`WeCom worker returned HTTP ${response.status}`);
+  } catch {
+    console.error("WeCom worker request failed.");
+  }
+}
+
 async function search() {
   try {
     for (let batch = 0; batch < 40; batch++) {
@@ -93,7 +102,7 @@ async function run() {
         searchRunning = false;
       });
     }
-    await mail();
+    await Promise.allSettled([mail(), wecom()]);
     if (now >= alertAfter) {
       await alerts();
       alertAfter = Date.now() + 15 * 60000;

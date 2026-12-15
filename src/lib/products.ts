@@ -45,7 +45,30 @@ export function deserializeProduct(data: Record<string, any>) {
   };
 }
 
+/** Old imports sometimes include the unit in the value itself. */
+export function withUnit(value: string, unit: string): string {
+  const text = value.trim().replace(/(\d)N$/, "$1 N");
+  return /[0-9]$/.test(text) ? `${text} ${unit}` : text;
+}
+
+export function cardDimension(product: Product) {
+  const specs = product.specifications;
+  if (specs["Overall Width"]) return { label: "Width", value: specs["Overall Width"] };
+  if (product.category === "gear-damper" && specs["Teeth Outer Diameter"]) {
+    return { label: "Gear OD", value: specs["Teeth Outer Diameter"] };
+  }
+  return { label: "Dia", value: findSpecValue(product, "尺寸") };
+}
+
+export function operatingForceLabel(product: Product) {
+  const value = product.force_range || product.specifications["操作力"] || product.specifications.Force;
+  return value ? withUnit(value.replace(/~/g, "–"), "N") : undefined;
+}
+
 export function mapDbProduct(row: DbProduct): Product {
+  const range: Product["torque"] = row.torque ? JSON.parse(row.torque) : undefined;
+  // Legacy imports put operating force (N) into the torque field.
+  const force = range?.unit === "N" ? formatTorque({ torque: range }) : null;
   return {
     slug: row.slug,
     model: row.model,
@@ -61,10 +84,10 @@ export function mapDbProduct(row: DbProduct): Product {
     images: JSON.parse(row.images || "[]"),
     tech_params: row.techParams ? JSON.parse(row.techParams) : undefined,
     specifications: JSON.parse(row.specifications || "{}"),
-    torque: row.torque ? JSON.parse(row.torque) : undefined,
-    force_range: row.forceRange ?? undefined,
+    torque: force ? undefined : range,
+    force_range: row.forceRange || force || undefined,
     hard_torque: row.hardTorque ?? undefined,
-    hard_force: row.hardForce ?? (row.category === "latch" ? "6N" : undefined),
+    hard_force: row.hardForce || undefined,
     sound_type: (row.soundType as "audible" | "silent" | undefined) ?? (row.category === "latch" ? "audible" : undefined),
     durability: row.durability ? JSON.parse(row.durability) : undefined,
     materials: JSON.parse(row.materials || "[]"),
@@ -123,7 +146,7 @@ export function getTorqueRange(product: Product): TorqueRange | null {
 }
 
 /** Format torque range as human-readable string */
-export function formatTorque(product: Product) {
+export function formatTorque(product: Pick<Product, "torque">) {
   if (!product.torque) return null;
   const { min, max, unit } = product.torque;
   return min === max ? `${min} ${unit}` : `${min} – ${max} ${unit}`;
@@ -226,4 +249,121 @@ export function getProductUrl(product: { slug: string; category: string }): stri
 export function getCategoryUrl(category: { slug: string } | string): string {
   const slug = typeof category === "string" ? category : category.slug;
   return `/${slug}`;
+}
+
+/** English catalog copy uses live specifications when the editor left the body empty. */
+export function productOverview(p: Product) {
+  const specs = p.specifications;
+  const torque = formatTorque(p)?.replace("Kgf.cm", "kgf.cm").replace(" – ", "–");
+  const force = operatingForceLabel(p);
+  const facts: string[] = [];
+  let type: string;
+  let selection: string;
+
+  if (p.category === "gear-damper") {
+    type = "a gear damper (rotary damper)";
+    const diameter = specs["Teeth Outer Diameter"];
+    if (specs.Teeth && specs.Module) {
+      const geometry = diameter ? `${specs.Teeth} teeth, a module of ${specs.Module} and an outside diameter of ${diameter}` : `${specs.Teeth} teeth and a module of ${specs.Module}`;
+      facts.push(`The gear has ${geometry}.`);
+    } else if (diameter) {
+      facts.push(`The gear outside diameter is ${diameter}.`);
+    }
+    selection = "Match the module and pressure angle to the mating gear or rack. Check the center distance and clearance against your drawing.";
+  } else if (p.category === "axial-damper") {
+    type = "an axial damper (barrel damper)";
+    const bore = specs["内径"];
+    if (bore && bore !== "-") facts.push(`The inner diameter is ${withUnit(bore.replace(/^φ/, ""), "mm")}.`);
+    if (specs["Outer Diameter"]) facts.push(`The outside diameter is ${specs["Outer Diameter"]}.`);
+    selection = "Check the shaft fit and available space at the hinge. Specify the rotation angle and which direction needs damping.";
+  } else if (p.category === "glove-box-damper") {
+    type = "a glove box damper";
+    const stroke = specs.Stroke || specs["行程"];
+    const medium = specs["原理类型"];
+    if (medium === "Air" || medium === "Oil") type = `an ${medium.toLowerCase()}-damped glove box damper`;
+    if (stroke) facts.push(`The stroke is ${stroke}.`);
+    if (specs["Total Length"]) facts.push(`The overall length is ${specs["Total Length"]}.`);
+    selection = "Measure the travel between the mounting points from closed to fully open. Check the opening time with the glove box both empty and loaded.";
+  } else if (p.category === "latch" || /\blatch\b/i.test(p.name)) {
+    type = "a latch";
+    if (specs["Total Height"]) facts.push(`The overall height is ${specs["Total Height"]}.`);
+    selection = "Check the striker alignment and available travel. Confirm the force needed to engage and release the latch in your assembly.";
+  } else {
+    type = /\bsynchronizer\b/i.test(p.name) ? "a synchronizer" : "a motion control component";
+    selection = "Share the mounting dimensions, load and travel of your mechanism so TEAO can check the fit against your drawing.";
+  }
+
+  const rating = torque ? ` with a torque of ${torque}` : force ? ` with an operating force of ${force}` : "";
+  const intro = `${p.model} is ${type}${rating}.`;
+  if (p.buffer_direction === "Bidirectional") facts.push("It provides damping in both directions.");
+  if (p.assembly_method === "Screw Fixing") facts.push("It mounts with screws.");
+  if (p.assembly_method === "Snap fit") facts.push("It uses a snap-fit mount.");
+
+  const description = p.description?.trim() || [intro, ...facts].join(" ");
+  const customSeo = p.seo_description?.trim();
+  const legacy = / is (?:a rotary damper \/ gear damper for quiet|an axial damper \/ barrel damper for compact|a glove box damper for controlled descent|a latch mechanism for controlled locking|a TEAO motion control component for custom)/.test(customSeo || "");
+  const meta = customSeo && !legacy && !/^(Torque|Operating Force):/i.test(customSeo)
+    ? customSeo : facts.reduce((text, sentence) =>
+      text.length + sentence.length < 160 ? `${text} ${sentence}` : text, intro);
+  return { description, meta, selection };
+}
+
+export function relatedModels(current: Product, products: Product[]) {
+  function score(p: Product) {
+    const shared = ["Module", "Teeth", "原理类型", "行程", "内径"].filter(key =>
+      current.specifications[key] && current.specifications[key] !== "-" &&
+      current.specifications[key] === p.specifications[key]);
+    let points = shared.length * 2;
+    if (p.assembly_method && p.assembly_method === current.assembly_method) points++;
+    if (p.torque && current.torque && p.torque.unit.toLowerCase() === current.torque.unit.toLowerCase()
+        && p.torque.min <= current.torque.max && p.torque.max >= current.torque.min) points += 2;
+    if (p.force_range && current.force_range) points += operatingForceLabel(p) === operatingForceLabel(current) ? 3 : 1;
+    return points;
+  }
+  return products.filter(p => p.isActive && p.category === current.category && p.slug !== current.slug)
+    .sort((a, b) => score(b) - score(a) || a.sortOrder - b.sortOrder);
+}
+
+const SPEC_LABELS: Record<string, string> = {
+  "尺寸": "Dia",
+  "内径": "Inner Dia",
+  "角度限制": "Angle",
+  "行程": "Stroke",
+  "原理类型": "Type",
+  "操作力": "Operating Force",
+  "Outer Diameter": "Outer Diameter",
+  "Inner Dia": "Inner Dia",
+  "Total Height": "Total Height",
+  "Total Length": "Total Length",
+  "Total Width": "Total Width",
+  "Clip Width": "Clip Width",
+  "Teeth Outer Diameter": "Gear Outside Diameter",
+  "Teeth Height": "Teeth Height",
+  "Positioning Hole": "Positioning Hole",
+  "Hard Torque": "Hard Torque",
+  "Direction": "Direction",
+  "Force": "Operating Force",
+  "Stroke": "Stroke",
+  "Material": "Material",
+};
+
+export function specificationRows(specifications: Record<string, string>) {
+  const gearDiameter = specifications["Teeth Outer Diameter"];
+  const rows = Object.entries(specifications).filter(([key, value]) =>
+    key !== "Teeth Outer Diameter" && !(key === "Outer Diameter" && gearDiameter && value === gearDiameter)
+  );
+  if (gearDiameter) rows.unshift(["Teeth Outer Diameter", gearDiameter]);
+
+  return rows.map(([key, value]) => ({
+    key,
+    label: SPEC_LABELS[key] ?? key,
+    value: key === "Force" || key === "操作力" ? String(value).replace(/~/g, "–") : value,
+  }));
+}
+
+/** Match the minimum cycle rating shown in the product performance panel. */
+export function cycleLifeLabel(product: Pick<Product, "durability">) {
+  const rating = product.durability;
+  if (!rating?.cycles) return undefined;
+  return `≥ ${rating.cycles.toLocaleString("en-US")} ${rating.cycles_unit || "cycles"}`;
 }

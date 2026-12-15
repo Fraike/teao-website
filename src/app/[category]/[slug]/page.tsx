@@ -1,3 +1,5 @@
+import { getAlternateUrls } from "@/lib/i18n";
+import Link from "next/link";
 import { getDamperInquiryUrl } from "@/lib/growth-content";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -5,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { products, categories } from "@/db/schema";
 import type { Product } from "@/types";
-import { mapDbProduct, getProductUrl, formatTorque } from "@/lib/products";
+import { mapDbProduct, getProductUrl, formatTorque, operatingForceLabel, productOverview, relatedModels } from "@/lib/products";
 import { JsonLdScript, productSchema, breadcrumbSchema, faqPageSchema } from "@/lib/structured-data";
 import { Breadcrumb } from "@/components/products/Breadcrumb";
 import { ProductGallery } from "@/components/products/ProductGallery";
@@ -32,42 +34,25 @@ interface Props {
 
 export const revalidate = 60;
 
-function getProductTypeLabel(product: Product, categoryName?: string) {
-  if (product.category === "gear-damper") return "gear damper / rotary damper";
-  if (product.category === "axial-damper") return "axial damper / barrel damper";
-  return (categoryName || product.category).toLowerCase();
-}
-
-function buildProductFaq(product: Product, categoryName?: string) {
-  const typeLabel = getProductTypeLabel(product, categoryName);
+function buildProductFaq(product: Product, selection: string) {
+  const force = operatingForceLabel(product);
   const torque = formatTorque(product);
-  const applications = product.applications.length > 0
-    ? product.applications.slice(0, 4).join(", ")
-    : "custom automotive and industrial mechanisms";
-  const direction = product.buffer_direction || "the required damping direction";
-
-  return [
-    {
-      q: `What is ${product.model} used for?`,
-      a: `${product.model} is a ${typeLabel} for controlled soft motion in ${applications}. It helps reduce impact, slow down movement and improve perceived mechanism quality.`,
-    },
-    {
-      q: `What torque or force range does ${product.model} support?`,
-      a: torque
-        ? `${product.model} is specified with a nominal damping range of ${torque}. Final selection should still be checked against the motion path, lid weight, opening angle, target speed and installation ratio.`
-        : `${product.model} should be selected by matching the target damping force, motion path, opening angle, target speed and available installation space.`,
-    },
-    {
-      q: `What should be confirmed before choosing ${product.model}?`,
-      a: `Confirm the application position, ${direction}, available mounting space, operating temperature, required cycle life, noise target and expected annual volume before quotation or sample validation.`,
-    },
-  ];
-}
-
-function isWeakSeoDescription(description?: string | null) {
-  if (!description) return true;
-  const trimmed = description.trim();
-  return trimmed.length < 90 || /^(Torque|Operating Force):/i.test(trimmed);
+  const questions = [];
+  if (product.applications.length) {
+    questions.push({
+      q: `Where is ${product.model} used?`,
+      a: `TEAO lists these applications for ${product.model}: ${product.applications.join(", ")}.`,
+    });
+  }
+  if (force || torque) {
+    const parameter = force ? "operating force" : "torque";
+    questions.push({
+      q: `What is the ${parameter} of ${product.model}?`,
+      a: `The specified ${parameter} is ${force || torque}.`,
+    });
+  }
+  questions.push({ q: `How do I check whether ${product.model} fits my design?`, a: selection });
+  return questions;
 }
 
 function buildFallbackSeoTitle(model: string, category: string, name: string) {
@@ -84,26 +69,6 @@ function isGenericSeoTitle(title: string | null | undefined, model: string, cate
   return normalized === `${model} - ${category.replace(/-/g, " ")}`.toLowerCase();
 }
 
-function buildFallbackSeoDescription(model: string, category: string, summary: string, seoDescription?: string | null) {
-  const spec = seoDescription?.trim() && /^(Torque|Operating Force):/i.test(seoDescription.trim())
-    ? ` ${seoDescription.trim()}`
-    : "";
-
-  if (category === "gear-damper") {
-    return `${model} is a rotary damper / gear damper for quiet soft-motion control in automotive interiors, lids, covers and industrial mechanisms.${spec}`;
-  }
-  if (category === "axial-damper") {
-    return `${model} is an axial damper / barrel damper for compact hinge, handle and storage mechanisms requiring stable soft opening or return control.${spec}`;
-  }
-  if (category === "glove-box-damper") {
-    return `${model} is a glove box damper for controlled descent, reduced impact noise and smoother automotive interior storage movement.${spec}`;
-  }
-  if (category === "latch") {
-    return `${model} is a latch mechanism for controlled locking, release feel and repeatable assembly performance in automotive and industrial applications.${spec}`;
-  }
-  return `${model} is a TEAO motion control component for custom damping, synchronizing or assisted movement in compact mechanisms. ${summary}`.trim();
-}
-
 export async function generateStaticParams() {
   const rows = await db.select({ slug: products.slug, category: products.category }).from(products).all();
   return rows.map((row) => ({ category: row.category, slug: row.slug }));
@@ -117,9 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const categoryRow = await db.select().from(categories).where(eq(categories.slug, product.category)).get();
   const categorySeo = getCategorySeo(product.category, categoryRow?.name ?? product.category, categoryRow?.description ?? product.summary);
   const productTags = JSON.parse(product.tags || "[]") as string[];
-  const description = isWeakSeoDescription(product.seoDescription)
-    ? buildFallbackSeoDescription(product.model, product.category, product.summary, product.seoDescription)
-    : product.seoDescription ?? product.summary;
+  const { meta: description } = productOverview(mapDbProduct(product));
   const image = JSON.parse(product.images || "[]")?.[0]?.url || product.image;
   const title = (
     !isGenericSeoTitle(product.seoTitle, product.model, product.category) && product.seoTitle?.trim()
@@ -140,6 +103,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ],
     alternates: {
       canonical: getProductUrl(product),
+      languages: getAlternateUrls(getProductUrl(product)),
     },
     openGraph: {
       title: product.name,
@@ -167,13 +131,12 @@ export default async function CategoryProductDetailPage({ params }: Props) {
   }
 
   const product = mapDbProduct(row);
+  const overview = productOverview(product);
   const categoryRow = await db.select().from(categories).where(eq(categories.slug, product.category)).get();
   const categorySeo = getCategorySeo(product.category, categoryRow?.name ?? product.category, categoryRow?.description ?? product.summary);
 
   const relatedRows = await db.select().from(products).where(eq(products.category, product.category)).all();
-  const related = relatedRows
-    .filter((p) => p.slug !== slug)
-    .map(mapDbProduct);
+  const related = relatedModels(product, relatedRows.map(mapDbProduct));
 
   const galleryImages =
     product.images.length > 0
@@ -184,11 +147,12 @@ export default async function CategoryProductDetailPage({ params }: Props) {
   const productJsonLd = productSchema(
     {
       ...product,
+      description: overview.description,
       tags: Array.from(new Set([...(product.tags || []), ...categorySeo.keywords.slice(0, 8), ...categorySeo.aliases])),
     },
     categoryRow?.name,
   );
-  const productFaq = buildProductFaq(product, categoryRow?.name);
+  const productFaq = buildProductFaq(product, overview.selection);
   const breadcrumbItems = [
     { name: "Home", url: "/" },
     { name: "Products", url: "/products" },
@@ -229,7 +193,7 @@ export default async function CategoryProductDetailPage({ params }: Props) {
               </h1>
 
               <p className="mt-4 text-[15px] lg:text-[16px] text-[#6B7280] leading-relaxed max-w-[560px]">
-                {product.description}
+                {overview.description}
               </p>
 
               {product.characteristics && product.characteristics.length > 0 && (
@@ -260,6 +224,10 @@ export default async function CategoryProductDetailPage({ params }: Props) {
                   Request Quotation
                 </Button>
                 <DownloadPDFButton model={product.model} />
+                <Link className="inline-flex items-center px-2 text-sm font-bold text-orange-700 hover:underline"
+                  href={{ pathname: "/compare", query: { category: product.category, model: [product.slug, ...related.slice(0, 1).map(p => p.slug)] } }}>
+                  Compare models →
+                </Link>
               </div>
             </div>
           </div>
@@ -279,7 +247,7 @@ export default async function CategoryProductDetailPage({ params }: Props) {
                     Technical Drawing
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-[#6B7280]">
-                    Key mounting and gear dimensions for engineering review. Click the drawing to inspect details.
+                    Key mounting dimensions for engineering review. Click the drawing to inspect details.
                   </p>
                 </div>
                 <DimensionDrawing
@@ -313,20 +281,21 @@ export default async function CategoryProductDetailPage({ params }: Props) {
             </div>
           )}
 
-          {/* Application Scenarios */}
-          <div className="mb-12 lg:mb-14">
-            <div className="mb-5 flex items-end justify-between gap-6">
-              <div>
-                <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#111827]">
-                  Application Scenarios
-                </h2>
-                <p className="mt-2 max-w-[560px] text-sm leading-relaxed text-[#6B7280]">
-                  Common use cases for this product. More applications can be reviewed from your drawing.
-                </p>
+          {Boolean(product.application_scenarios?.length) && (
+            <div className="mb-12 lg:mb-14">
+              <div className="mb-5 flex items-end justify-between gap-6">
+                <div>
+                  <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#111827]">
+                    Application Scenarios
+                  </h2>
+                  <p className="mt-2 max-w-[560px] text-sm leading-relaxed text-[#6B7280]">
+                    Common use cases for this product. More applications can be reviewed from your drawing.
+                  </p>
+                </div>
               </div>
+              <ApplicationScenarios scenarios={product.application_scenarios} max={3} />
             </div>
-            <ApplicationScenarios scenarios={product.application_scenarios} max={3} />
-          </div>
+          )}
 
           {/* Product FAQ */}
           <section className="mb-12 lg:mb-14 rounded-xl border border-[#E5E7EB] bg-white p-5 lg:p-6">
@@ -335,6 +304,11 @@ export default async function CategoryProductDetailPage({ params }: Props) {
               <h2 className="mt-3 text-xl font-extrabold tracking-[-0.02em] text-[#111827]">
                 Engineering notes for {product.model}
               </h2>
+              {product.category.endsWith("-damper") && (
+                <Link href="/selection-guide" className="mt-2 inline-block text-sm font-bold text-orange-700 hover:underline">
+                  Damper selection guide →
+                </Link>
+              )}
             </div>
             <div className="grid gap-3">
               {productFaq.map((item) => (

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { PublicChrome } from "@/components/layout/public-chrome";
 import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
@@ -67,28 +68,23 @@ export const viewport: Viewport = {
   themeColor: "#111827",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const lang = (await headers()).get("x-teao-lang") ?? "en";
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang={lang} className={inter.variable} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/images/favicon.ico" sizes="any" />
         <JsonLdScript data={organizationSchema()} />
       </head>
       <body>
-        <AnalyticsProvider>
+        <AnalyticsProvider plausibleDomain={env.PLAUSIBLE_DOMAIN}>
           <PublicChrome>{children}</PublicChrome>
         </AnalyticsProvider>
-        {env.PLAUSIBLE_DOMAIN && (
-          <script
-            defer
-            data-domain={env.PLAUSIBLE_DOMAIN}
-            src="https://plausible.io/js/script.js"
-          />
-        )}
+
       </body>
     </html>
   );

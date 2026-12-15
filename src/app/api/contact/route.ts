@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { analyticsEvents, contactInquiries, inquiryMailJobs } from "@/db/schema";
+import { analyticsEvents, contactInquiries, inquiryMailJobs, inquiryWecomJobs } from "@/db/schema";
 import { inquiryMail, inquiryMailbox } from "@/lib/email";
 import { verifyInquiryChallenge } from "@/lib/inquiry-challenge";
 import { parseInquiryAttribution } from "@/lib/inquiry-attribution";
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   const allowAcknowledgment = process.env.NODE_ENV !== "production" || await verifyInquiryChallenge(body.turnstileToken);
 
   try {
-    await db.transaction(async (tx) => {
+    const created = await db.transaction(async (tx) => {
       const [inquiry] = await tx.insert(contactInquiries).values({
         name,
         email,
@@ -73,7 +73,14 @@ export async function POST(request: Request) {
         submissionKey,
         attribution: attribution ? JSON.stringify(attribution) : null,
       }).onConflictDoNothing({ target: contactInquiries.submissionKey }).returning();
-      if (!inquiry) return;
+      if (!inquiry) return false;
+
+      if (process.env.WECOM_INQUIRY_WEBHOOK_URL) {
+        const now = new Date();
+        await tx.insert(inquiryWecomJobs).values({
+          id: crypto.randomUUID(), inquiryId: inquiry.id, createdAt: now, nextAttemptAt: now,
+        });
+      }
 
       const subject = `TEAO inquiry #${inquiry.id}`;
       const notification = [
@@ -116,7 +123,20 @@ export async function POST(request: Request) {
         jobs.push(newInquiryMailJob(inquiry.id, "acknowledgment", inquiryMail(email, `${subject} received`, acknowledgment)));
       }
       await tx.insert(inquiryMailJobs).values(jobs);
+      return true;
     });
+    // Optional analytics cannot roll back a saved inquiry. No customer fields or inquiry ID.
+    const sid = body.analyticsSession;
+    if (created && attribution && typeof sid === "string" &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sid)) {
+      try {
+        await db.insert(analyticsEvents).values({
+          event: "inquiry_saved", page: attribution.submissionPage ?? "/contact", sessionId: sid,
+        });
+      } catch {
+        console.error("Could not record inquiry conversion.");
+      }
+    }
     return NextResponse.json({ success: true }, { status: 201 });
   } catch {
     console.error("Failed to save contact inquiry and mail tasks.");

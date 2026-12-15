@@ -180,3 +180,17 @@ export const inquiryMailJobs = sqliteTable("inquiry_mail_jobs", {
   index("inquiry_mail_jobs_schedule").on(table.status, table.nextAttemptAt),
   index("inquiry_mail_jobs_inquiry").on(table.inquiryId),
 ]);
+
+export const inquiryWecomJobs = sqliteTable("inquiry_wecom_jobs", {
+  id: text("id").primaryKey(),
+  inquiryId: integer("inquiry_id").notNull().unique().references(() => contactInquiries.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["pending", "processing", "sent", "failed"] }).notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: integer("next_attempt_at", { mode: "timestamp" }).notNull(),
+  leaseUntil: integer("lease_until", { mode: "timestamp" }),
+  sentAt: integer("sent_at", { mode: "timestamp" }),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  lastError: text("last_error"),
+}, (table) => [
+  index("inquiry_wecom_jobs_schedule").on(table.status, table.nextAttemptAt),
+]);
