@@ -59,6 +59,7 @@ export default function ApplicationsPage() {
         <div className="shell">
           <Reveal>
             <SectionHead
+              as="h1"
               eyebrow="Applications"
               title="Engineered for every application."
               description="TEAO dampers serve automotive, home appliance, sanitary, office equipment and industrial sectors."

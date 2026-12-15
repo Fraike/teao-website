@@ -20,3 +20,7 @@ We use reasonable administrative and technical measures to protect inquiry infor
 
 Contact
 For privacy questions or requests, contact TEAO at info@teao-damper.com.
+
+
+Privacy Preferences and Analytics — December 14, 2026
+We store your privacy choices in this browser for 180 days. Optional analytics measures page views, interactions and inquiry referral sources only after you accept it. You can withdraw permission through Privacy Settings in the website footer, which clears optional session identifiers. Inquiry forms use Cloudflare Turnstile for abuse protection and receipt verification. Plausible analytics, when configured, follows your analytics choice.

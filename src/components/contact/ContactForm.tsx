@@ -3,6 +3,8 @@
 import { useState, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { InquiryChallenge } from "./InquiryChallenge";
+import { getSessionId } from "@/components/analytics/AnalyticsProvider";
+import { analyticsAllowed } from "@/lib/privacy-consent";
 import { captureInquiryVisit } from "@/lib/inquiry-attribution";
 import { Captcha, type CaptchaRef } from "@/components/ui/captcha";
 
@@ -65,6 +67,7 @@ export function ContactForm() {
       try {
         submissionKey.current ??= crypto.randomUUID();
         const payload = captchaRef.current?.getPayload();
+        const analytics = analyticsAllowed();
         const res = await fetch("/api/contact", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -72,7 +75,8 @@ export function ContactForm() {
             ...form,
             submissionKey: submissionKey.current,
             turnstileToken: challenge,
-            attribution: { ...captureInquiryVisit(), submissionPage: window.location.pathname },
+            analyticsSession: analytics ? getSessionId() : undefined,
+            attribution: analytics ? { ...captureInquiryVisit(), submissionPage: window.location.pathname } : null,
             captchaToken: payload?.token,
             captchaAnswer: payload?.answer,
           }),
@@ -161,7 +165,7 @@ export function ContactForm() {
               <option value={initialProduct}>{initialProduct}</option>
             )}
             <option value="gear-damper">Gear Damper / Rotary Damper</option>
-            <option value="axial-damper">Axial Damper</option>
+            <option value="axial-damper">Axial Damper / Barrel Damper</option>
             <option value="glove-box-damper">Glove Box Damper</option>
             <option value="latch">Latch</option>
             <option value="other">Custom / Other</option>

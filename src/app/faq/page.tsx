@@ -43,6 +43,7 @@ export default function FaqPage() {
         <div className="shell">
           <Reveal>
             <SectionHead
+              as="h1"
               eyebrow="FAQ"
               title="Frequently Asked Questions."
               description="Quick answers about TEAO products, capabilities, lead times and how to start a project."

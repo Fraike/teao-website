@@ -7,7 +7,7 @@ export const FAQS: FaqItem[] = [
   // ---- Product & Capability ----
   {
     q: "Who is TEAO?",
-    a: "TEAO (Dongguan TEAO Electronic Technology Co., Ltd.) is a professional manufacturer specializing in the R&D, production, sales and OEM of dampers, buffers, door locks and motion control components. Founded in 2001 and headquartered in Dongguan, China, TEAO has 20+ years of manufacturing experience, IATF 16949 certification, 80 million units annual capacity, and serves 200+ customers worldwide across automotive, appliance, medical, and industrial sectors.",
+    a: "TEAO (Dongguan Teao Electronic Technology Co., Ltd.) is a professional manufacturer specializing in the R&D, production, sales and OEM of dampers, buffers, door locks and motion control components. Founded in 2001 and headquartered in Dongguan, China, TEAO has 20+ years of manufacturing experience, IATF 16949 certification, 80 million units annual capacity, and serves 200+ customers worldwide across automotive, appliance, medical, and industrial sectors.",
   },
   {
     q: "What can TEAO do for you?",
@@ -15,7 +15,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: "What types of dampers does TEAO manufacture?",
-    a: "TEAO manufactures five product lines: gear dampers (rotary dampers), axial dampers (barrel dampers / linear dampers), glove box dampers, latches, and custom damper modules. Each can be tuned for torque, damping direction, force profile, stroke and mounting configuration.",
+    a: "TEAO supplies gear dampers (rotary dampers), axial dampers (barrel dampers), glove box dampers, latches and custom motion control components.",
   },
   {
     q: "Can TEAO customize dampers for our specific application?",
@@ -27,7 +27,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: "What is the difference between gear dampers and axial dampers?",
-    a: "Gear dampers, also searched as rotary dampers, provide controlled rotational motion for lids, cup holders, armrests and storage doors. Axial dampers, also searched as barrel dampers or linear motion dampers, provide damping force along a straight stroke for grab handles, glove boxes, armrests and sliding mechanisms. Your application's motion path determines which damper is appropriate.",
+    a: "A gear damper engages a rack or mating gear. An axial damper, also called a barrel damper, fits at a hinge. Compare the gear geometry or shaft profile as well as the torque and damping direction.",
   },
   {
     q: "Which TEAO dampers are used in automotive interiors?",
@@ -105,7 +105,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: "Does TEAO perform DV/PV (Design Validation / Production Validation) testing?",
-    a: "Yes. TEAO conducts in-house DV/PV testing including lifecycle durability (>100,000 cycles), environmental chamber testing (-40°C to +110°C), vibration testing, and chemical resistance validation. Test reports are provided with each validation phase.",
+    a: "Yes. TEAO conducts in-house DV/PV testing including model-specific cycle life testing, environmental chamber testing (-40°C to +110°C), vibration testing, and chemical resistance validation. Test reports are provided with each validation phase.",
   },
   {
     q: "What test reports are included with each production batch?",

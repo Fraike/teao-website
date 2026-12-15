@@ -11,7 +11,7 @@ export const CATEGORIES: CategoryInfo[] = [
   {
     slug: "axial-damper",
     name: "Axial Dampers",
-    description: "Linear damping for controlled opening, closing and sliding motion.",
+    description: "Compare barrel dampers by torque, shaft fit and mounting space for hinged components.",
     image: "/images/products/axial-damper/AxialDamperCategory.webp",
   },
   {
@@ -445,7 +445,7 @@ export const PARTNERS: Partner[] = [
 
 export const SITE_CONFIG = {
   name: "TEAO",
-  fullName: "Dongguan TEAO Electronic Technology Co., Ltd.",
+  fullName: "Dongguan Teao Electronic Technology Co., Ltd.",
   founded: 2001,
   email: "info@chinateao.com",
   address:

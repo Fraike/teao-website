@@ -48,6 +48,7 @@ function CollapsibleSection({
 }
 
 export function ProductFilterSidebar({ filters, onChange, torqueRange, mountingOptions, dampingOptions }: Props) {
+  const [expanded, setExpanded] = useState(false);
   const [torqueDraft, setTorqueDraft] = useState<{ bound: "min" | "max"; value: string } | null>(null);
   const selectedMin = filters.torqueMin ?? torqueRange.min;
   const selectedMax = filters.torqueMax ?? torqueRange.max;
@@ -99,7 +100,12 @@ export function ProductFilterSidebar({ filters, onChange, torqueRange, mountingO
           <span className="grid size-7 place-items-center rounded-lg bg-orange-50 text-[#B95708]">
             <SlidersHorizontal size={15} aria-hidden="true" />
           </span>
-          Filters
+          <span className="hidden xl:inline">Filters</span>
+          <button type="button" aria-expanded={expanded} aria-controls="catalog-filters"
+            onClick={() => setExpanded(!expanded)} className="flex items-center gap-2 xl:hidden">
+            Filters
+            <ChevronDown size={16} className={expanded ? "rotate-180" : ""} aria-hidden />
+          </button>
         </h2>
         {hasActiveFilters && (
           <button
@@ -112,112 +118,114 @@ export function ProductFilterSidebar({ filters, onChange, torqueRange, mountingO
         )}
       </div>
 
-      <CollapsibleSection title="Torque range" icon={<Gauge size={14} aria-hidden="true" className="text-[#B95708]" />}>
-        <div className="rounded-xl border border-orange-100 bg-orange-50/70 px-2.5 pb-2.5 pt-1.5">
-          <div className="relative h-8">
-            <div aria-hidden="true" className="absolute inset-x-[10px] top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-orange-200">
-              <div className="absolute h-full rounded-full bg-[#ED7606]" style={{ left: `${trackStart}%`, width: `${trackWidth}%` }} />
-            </div>
-            {(["min", "max"] as const).map((bound) => (
-              <input
-                key={bound}
-                type="range"
-                aria-label={bound === "min" ? "Adjust minimum torque" : "Adjust maximum torque"}
-                aria-valuetext={`${bound === "min" ? selectedMin : selectedMax} gf.cm`}
-                className="torque-slider"
-                style={{ clipPath: bound === "min"
-                  ? `inset(0 calc(100% - ${thumbDivider}) 0 0)`
-                  : `inset(0 0 0 ${thumbDivider})` }}
-                min={torqueRange.min}
-                max={torqueRange.max}
-                step="any"
-                disabled={torqueRange.min === torqueRange.max}
-                value={bound === "min" ? selectedMin : selectedMax}
-                onChange={(event) => updateTorque(bound, Math.round(event.currentTarget.valueAsNumber))}
-              />
-            ))}
-          </div>
-          <div className="mb-2 flex justify-between gap-1 text-[11px] tabular-nums text-slate-600">
-            <span>{torqueRange.min.toLocaleString("en-US")}</span>
-            <span>gf.cm</span>
-            <span>{torqueRange.max.toLocaleString("en-US")}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {(["min", "max"] as const).map((bound) => (
-              <label key={bound} className="min-w-0">
-                <span className="mb-0.5 block text-[11px] font-medium text-slate-600">{bound === "min" ? "Min" : "Max"}</span>
+      <div id="catalog-filters" className={expanded ? "block" : "hidden xl:block"}>
+        <CollapsibleSection title="Torque range" icon={<Gauge size={14} aria-hidden="true" className="text-[#B95708]" />}>
+          <div className="rounded-xl border border-orange-100 bg-orange-50/70 px-2.5 pb-2.5 pt-1.5">
+            <div className="relative h-8">
+              <div aria-hidden="true" className="absolute inset-x-[10px] top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-orange-200">
+                <div className="absolute h-full rounded-full bg-[#ED7606]" style={{ left: `${trackStart}%`, width: `${trackWidth}%` }} />
+              </div>
+              {(["min", "max"] as const).map((bound) => (
                 <input
-                  type="number"
-                  inputMode="decimal"
-                  aria-label={bound === "min" ? "Minimum torque (gf.cm)" : "Maximum torque (gf.cm)"}
+                  key={bound}
+                  type="range"
+                  aria-label={bound === "min" ? "Adjust minimum torque" : "Adjust maximum torque"}
+                  aria-valuetext={`${bound === "min" ? selectedMin : selectedMax} gf.cm`}
+                  className="torque-slider"
+                  style={{ clipPath: bound === "min"
+                    ? `inset(0 calc(100% - ${thumbDivider}) 0 0)`
+                    : `inset(0 0 0 ${thumbDivider})` }}
                   min={torqueRange.min}
                   max={torqueRange.max}
                   step="any"
-                  value={torqueDraft?.bound === bound ? torqueDraft.value : bound === "min" ? selectedMin : selectedMax}
-                  onChange={(event) => setTorqueDraft({ bound, value: event.currentTarget.value })}
-                  onBlur={(event) => {
-                    const value = event.currentTarget.valueAsNumber;
-                    if (torqueDraft?.bound === bound) updateTorque(bound, Number.isFinite(value) ? value : torqueRange[bound]);
-                    setTorqueDraft(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                  className="h-8 w-full min-w-0 rounded-md border border-orange-200 bg-white px-1.5 text-sm tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  disabled={torqueRange.min === torqueRange.max}
+                  value={bound === "min" ? selectedMin : selectedMax}
+                  onChange={(event) => updateTorque(bound, Math.round(event.currentTarget.valueAsNumber))}
                 />
-              </label>
-            ))}
-          </div>
-        </div>
-      </CollapsibleSection>
-
-      {/* Mounting Method */}
-      {mountingOptions.length > 0 && (
-        <CollapsibleSection title="Mounting method" icon={<Wrench size={14} aria-hidden="true" className="text-slate-500" />}>
-          <div className="space-y-1">
-            {mountingOptions.map((method) => (
-              <label
-                key={method}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 hover:bg-slate-50 has-checked:border-orange-200 has-checked:bg-orange-50"
-              >
-                <input
-                  type="checkbox"
-                  checked={filters.mountingMethods.includes(method)}
-                  onChange={() => toggleMounting(method)}
-                  className="size-3.5 shrink-0 accent-[#B95708]"
-                />
-                <span className="text-xs font-medium text-slate-700">
-                  {method}
-                </span>
-              </label>
-            ))}
-          </div>
-        </CollapsibleSection>
-      )}
-
-      {/* Damping Direction */}
-      {dampingOptions.length > 0 && (
-        <CollapsibleSection title="Damping direction" icon={<ArrowRightLeft size={14} aria-hidden="true" className="text-slate-500" />}>
-          <div className="space-y-1">
-            {dampingOptions.map((direction) => (
-              <label
-                key={direction}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 hover:bg-slate-50 has-checked:border-orange-200 has-checked:bg-orange-50"
-              >
-                <input
-                  type="checkbox"
-                  checked={filters.dampingDirections.includes(direction)}
-                  onChange={() => toggleDirection(direction)}
-                  className="size-3.5 shrink-0 accent-[#B95708]"
-                />
-                <span className="text-xs font-medium text-slate-700">
-                  {direction}
-                </span>
-              </label>
-            ))}
+              ))}
+            </div>
+            <div className="mb-2 flex justify-between gap-1 text-[11px] tabular-nums text-slate-600">
+              <span>{torqueRange.min.toLocaleString("en-US")}</span>
+              <span>gf.cm</span>
+              <span>{torqueRange.max.toLocaleString("en-US")}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(["min", "max"] as const).map((bound) => (
+                <label key={bound} className="min-w-0">
+                  <span className="mb-0.5 block text-[11px] font-medium text-slate-600">{bound === "min" ? "Min" : "Max"}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={bound === "min" ? "Minimum torque (gf.cm)" : "Maximum torque (gf.cm)"}
+                    min={torqueRange.min}
+                    max={torqueRange.max}
+                    step="any"
+                    value={torqueDraft?.bound === bound ? torqueDraft.value : bound === "min" ? selectedMin : selectedMax}
+                    onChange={(event) => setTorqueDraft({ bound, value: event.currentTarget.value })}
+                    onBlur={(event) => {
+                      const value = event.currentTarget.valueAsNumber;
+                      if (torqueDraft?.bound === bound) updateTorque(bound, Number.isFinite(value) ? value : torqueRange[bound]);
+                      setTorqueDraft(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur();
+                    }}
+                    className="h-8 w-full min-w-0 rounded-md border border-orange-200 bg-white px-1.5 text-sm tabular-nums text-slate-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </label>
+              ))}
+            </div>
           </div>
         </CollapsibleSection>
-      )}
+
+        {/* Mounting Method */}
+        {mountingOptions.length > 0 && (
+          <CollapsibleSection title="Mounting method" icon={<Wrench size={14} aria-hidden="true" className="text-slate-500" />}>
+            <div className="space-y-1">
+              {mountingOptions.map((method) => (
+                <label
+                  key={method}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 hover:bg-slate-50 has-checked:border-orange-200 has-checked:bg-orange-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.mountingMethods.includes(method)}
+                    onChange={() => toggleMounting(method)}
+                    className="size-3.5 shrink-0 accent-[#B95708]"
+                  />
+                  <span className="text-xs font-medium text-slate-700">
+                    {method}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </CollapsibleSection>
+        )}
+
+        {/* Damping Direction */}
+        {dampingOptions.length > 0 && (
+          <CollapsibleSection title="Damping direction" icon={<ArrowRightLeft size={14} aria-hidden="true" className="text-slate-500" />}>
+            <div className="space-y-1">
+              {dampingOptions.map((direction) => (
+                <label
+                  key={direction}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 hover:bg-slate-50 has-checked:border-orange-200 has-checked:bg-orange-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.dampingDirections.includes(direction)}
+                    onChange={() => toggleDirection(direction)}
+                    className="size-3.5 shrink-0 accent-[#B95708]"
+                  />
+                  <span className="text-xs font-medium text-slate-700">
+                    {direction}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </CollapsibleSection>
+        )}
+      </div>
     </div>
   );
 }

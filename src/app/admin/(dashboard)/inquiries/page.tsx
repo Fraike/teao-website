@@ -39,7 +39,20 @@ export default function InquiriesPage() {
 
   useEffect(() => {
     fetchInquiries();
+    const reveal = () => {
+      const match = window.location.hash.match(/^#inquiry-(\d+)$/);
+      if (match) setExpanded(previous => new Set([...previous, Number(match[1])]));
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
   }, [fetchInquiries]);
+
+  useEffect(() => {
+    if (!loading && /^#inquiry-\d+$/.test(window.location.hash)) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    }
+  }, [loading]);
 
   const handleDelete = async (id: number) => {
     if (!confirm("确定删除这条询盘吗？")) return;
@@ -105,6 +118,7 @@ export default function InquiriesPage() {
             const isExpanded = expanded.has(inq.id);
             return (
               <div
+                id={`inquiry-${inq.id}`}
                 key={inq.id}
                 className="rounded-xl border border-[#E5E7EB] bg-white overflow-hidden"
               >

@@ -12,6 +12,7 @@ export const inquiryQualityLabels: Record<string, string> = {
 };
 
 export const inquiryChannelLabels: Record<string, string> = {
+  ai: "AI 平台引荐",
   organic: "自然搜索",
   paid: "付费推广",
   referral: "外部引荐",

@@ -60,9 +60,21 @@ export async function getOperationsSummary() {
         GROUP BY channel, landing ORDER BY valid DESC, inquiries DESC LIMIT 30`,
       args: [periodStart],
     },
+    {
+      sql: `SELECT COALESCE(json_extract(attribution, '$.channel'), 'unknown') AS channel,
+        SUM(created_at >= ?1) AS received,
+        SUM(created_at >= ?1 AND quality = 'pending') AS pending,
+        SUM(created_at >= ?1 AND quality = 'spam') AS spam,
+        SUM(created_at >= ?1 AND quality = 'valid') AS valid,
+        SUM(created_at < ?1 AND quality = 'valid') AS prior_valid,
+        SUM(created_at >= ?1 AND quality = 'valid' AND first_human_reply_at IS NOT NULL) AS replied
+        FROM contact_inquiries WHERE created_at >= ?2
+        GROUP BY channel ORDER BY valid DESC, received DESC, channel`,
+      args: [periodStart, periodStart - 28 * day],
+    },
     "SELECT name, last_success_at, last_error FROM website_operations_state WHERE name IN ('search-console', 'inquiry-mail')",
   ], "read");
-  const [inquiries, drafts, mail, backlog, form, sources, jobs] = results.map(result => result.rows);
+  const [inquiries, drafts, mail, backlog, form, sources, channels, jobs] = results.map(result => result.rows);
   return {
     open: Number(inquiries[0]?.open ?? 0),
     overdue: Number(inquiries[0]?.overdue ?? 0),
@@ -74,6 +86,7 @@ export async function getOperationsSummary() {
     formFailures: Number(form[0]?.count ?? 0),
     mail,
     sources,
+    channels,
     jobs,
   };
 }

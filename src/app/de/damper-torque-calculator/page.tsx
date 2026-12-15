@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import DamperTorqueCalculator from "@/components/tools/DamperTorqueCalculator";
-import { PRODUCTS } from "@/lib/constants";
-import { getProductUrl } from "@/lib/products";
+import { torqueCatalog } from "@/lib/torque-catalog";
 import { JsonLdScript } from "@/lib/structured-data";
 import { getAlternateUrls, LOCALE_OG, withLocale } from "@/lib/i18n";
 import { getTorqueCalculatorCopy } from "@/lib/torque-calculator-i18n";
@@ -27,19 +26,10 @@ const calculatorSchema = {
   url: withLocale("/damper-torque-calculator", locale),
 };
 
-export default function Page() {
-  const selectableProducts = PRODUCTS.filter(
-    (product) =>
-      product.isActive &&
-      product.torque &&
-      (product.category === "gear-damper" || product.category === "glove-box-damper"),
-  ).map((product) => ({
-    model: product.model,
-    name: product.name,
-    summary: product.summary,
-    url: withLocale(getProductUrl(product), locale),
-    torque: product.torque!,
-  }));
+export const revalidate = 60;
+
+export default async function Page() {
+  const selectableProducts = await torqueCatalog(locale);
 
   return (
     <>

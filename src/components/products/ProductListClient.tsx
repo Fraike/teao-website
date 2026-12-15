@@ -1,25 +1,25 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo } from "react";
 import type { Product, CategoryInfo } from "@/types";
+import { PAGE_SIZE, pageItems } from "@/lib/catalog-page";
 import { ProductSearch } from "./ProductSearch";
 import { ProductTable } from "./ProductTable";
 import { ProductCardMobile } from "./ProductCardMobile";
 import { Pagination } from "./Pagination";
 import { ProductFilterSidebar, type FilterState } from "./ProductFilterSidebar";
 
-const PAGE_SIZE = 10;
-
 export function ProductListClient({
+  initialPage,
   products,
   category,
 }: {
+  initialPage: number;
   products: Product[];
   category?: CategoryInfo;
 }) {
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const prevProductsRef = useRef(products);
+  const [page, setPage] = useState(initialPage);
   const showFilter = category?.slug === "gear-damper";
 
   const filterOptions = useMemo(() => {
@@ -45,15 +45,6 @@ export function ProductListClient({
     mountingMethods: [],
     dampingDirections: [],
   });
-
-  // Reset page to 1 when products change (e.g. switching categories)
-  useEffect(() => {
-    if (prevProductsRef.current !== products) {
-      prevProductsRef.current = products;
-      setPage(1);
-      setFilters({ torqueMin: null, torqueMax: null, mountingMethods: [], dampingDirections: [] });
-    }
-  }, [products]);
 
   const filtered = useMemo(() => {
     let result = products;
@@ -99,12 +90,10 @@ export function ProductListClient({
   }, [products, search, filters]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
+  const safePage = Math.min(filtered === products ? initialPage : page, totalPages);
 
-  const paged = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, safePage]);
+  const paged = pageItems(filtered, safePage);
+  const catalogPath = category ? `/${category.slug}` : "/products";
 
   const handleSearch = (v: string) => {
     setSearch(v);
@@ -123,7 +112,7 @@ export function ProductListClient({
           aria-label="Product filters"
           className="xl:sticky xl:top-20 xl:col-start-1 xl:row-start-2 xl:max-h-[calc(100dvh-6rem)] xl:self-start xl:overflow-y-auto"
         >
-          <ProductFilterSidebar filters={filters} onChange={setFilters} {...filterOptions} />
+          <ProductFilterSidebar filters={filters} onChange={(next) => { setFilters(next); setPage(1); }} {...filterOptions} />
         </aside>
       )}
 
@@ -152,7 +141,7 @@ export function ProductListClient({
           </div>
         )}
 
-        <Pagination page={safePage} totalPages={totalPages} onPageChange={handlePageChange} />
+        <Pagination path={filtered === products ? catalogPath : undefined} page={safePage} totalPages={totalPages} onPageChange={handlePageChange} />
       </div>
     </div>
   );

@@ -18,3 +18,10 @@ test("inquiry URLs retain category, application, and specific model independentl
   assert.equal(url.searchParams.get("application"), "Cup holders & lids");
   assert.equal(url.searchParams.get("model"), "RD-T001");
 });
+
+test("article templates own the only H1, retaining section content in all locales", async () => {
+  const { articleBody } = await import("../src/lib/growth-content.ts");
+  const html = ' <H1 class="title">見出し</H1><p>Text</p><h1 id="fit">Montage</h1>';
+  assert.equal(articleBody(html), '<p>Text</p><h2 id="fit">Montage</h2>');
+  assert.equal(articleBody("<h2>Introduction</h2>"), "<h2>Introduction</h2>");
+});

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { contactInquiries, inquiryDrafts, inquiryMailJobs } from "@/db/schema";
+import { contactInquiries, inquiryDrafts, inquiryMailJobs, inquiryWecomJobs } from "@/db/schema";
 import { adminErrorLabel } from "@/lib/admin-labels";
 import { getSession } from "@/lib/auth";
 import { inquiryMail, type InquiryMailPayload } from "@/lib/email";
@@ -14,11 +14,13 @@ export async function GET(request: Request) {
 
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (Number.isSafeInteger(id) && id > 0) {
-    const [draft, mail] = await Promise.all([
+    const [wecom, draft, mail] = await Promise.all([
+      db.select().from(inquiryWecomJobs).where(eq(inquiryWecomJobs.inquiryId, id)).get(),
       db.select().from(inquiryDrafts).where(eq(inquiryDrafts.inquiryId, id)).get(),
       db.select().from(inquiryMailJobs).where(eq(inquiryMailJobs.inquiryId, id)).orderBy(desc(inquiryMailJobs.createdAt)),
     ]);
     return NextResponse.json({
+      wecom: wecom ?? null,
       draft: draft ? { ...draft, sources: JSON.parse(draft.sources) } : null,
       mail: mail.map(({ payload, firstAttemptAt, providerId, ...job }) => ({
         ...job,
@@ -110,6 +112,20 @@ export async function PATCH(request: Request) {
         if (!queued) return stale();
         break;
       }
+      case "retry-wecom": {
+        if (!process.env.WECOM_INQUIRY_WEBHOOK_URL) {
+          return NextResponse.json({ error: "请先配置企业微信机器人。" }, { status: 400 });
+        }
+        if (typeof data.jobId !== "string") return stale();
+        const updated = await db.update(inquiryWecomJobs).set({
+          status: "pending", attempts: 0, nextAttemptAt: new Date(), leaseUntil: null, lastError: null,
+        }).where(and(
+          eq(inquiryWecomJobs.id, data.jobId), eq(inquiryWecomJobs.inquiryId, id),
+          eq(inquiryWecomJobs.status, "failed"),
+        )).returning();
+        if (!updated.length) return stale();
+        break;
+      }
       case "retry": {
         if (typeof data.jobId !== "string") return stale();
         const job = await db.select().from(inquiryMailJobs)
@@ -132,13 +148,17 @@ export async function PATCH(request: Request) {
             eq(inquiryMailJobs.inquiryId, id),
             inArray(inquiryMailJobs.status, ["pending", "processing"]),
           )).get();
-          if (active) return false;
+          const activeWecom = await tx.select({ id: inquiryWecomJobs.id }).from(inquiryWecomJobs).where(and(
+            eq(inquiryWecomJobs.inquiryId, id), inArray(inquiryWecomJobs.status, ["pending", "processing"]),
+          )).get();
+          if (active || activeWecom) return false;
+          await tx.delete(inquiryWecomJobs).where(eq(inquiryWecomJobs.inquiryId, id));
           await tx.delete(inquiryDrafts).where(eq(inquiryDrafts.inquiryId, id));
           await tx.delete(inquiryMailJobs).where(eq(inquiryMailJobs.inquiryId, id));
           await tx.delete(contactInquiries).where(eq(contactInquiries.id, id));
           return true;
         });
-        if (!deleted) return NextResponse.json({ error: "请等待该询盘的邮件发送完成后再删除。" }, { status: 409 });
+        if (!deleted) return NextResponse.json({ error: "请等待该询盘的通知任务完成后再删除。" }, { status: 409 });
         break;
       }
       default:

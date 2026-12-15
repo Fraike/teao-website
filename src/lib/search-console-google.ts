@@ -22,6 +22,10 @@ export const keywordLabels = {
   "rotary-gear": "Gear Damper / Rotary Damper",
   gear: "Gear Damper",
   rotary: "Rotary Damper",
+  supplier: "Rotary damper suppliers",
+  automotive: "Automotive damper suppliers",
+  custom: "Custom rotary dampers",
+  small: "Small rotary dampers",
 };
 
 type KeywordGroup = keyof typeof keywordLabels;
@@ -35,6 +39,11 @@ export function keywordGroups(query: string): KeywordGroup[] {
   if (gear || rotary) matches.push("rotary-gear");
   if (gear) matches.push("gear");
   if (rotary) matches.push("rotary");
+  const sourcing = /\b(?:manufacturers?|suppliers?|factory|factories)\b/i.test(query);
+  if ((gear || rotary) && sourcing) matches.push("supplier");
+  if (sourcing && /\bautomotive\b/i.test(query) && /\bdampers?\b/i.test(query)) matches.push("automotive");
+  if ((gear || rotary) && /\b(?:custom|customized|customised)\b/i.test(query)) matches.push("custom");
+  if ((gear || rotary) && /\b(?:small|mini|miniature)\b/i.test(query)) matches.push("small");
   return matches;
 }
 
@@ -156,4 +165,23 @@ async function requestGoogle<T>(operation: () => Promise<T>): Promise<T> {
       await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
     }
   }
+}
+
+export function searchDataStale(lastFinished?: number | null, end?: string, now = new Date()) {
+  return (lastFinished != null && now.getTime() - lastFinished > 48 * 60 * 60 * 1000)
+    || Boolean(end && end < shiftSearchDate(formatGoogleDate(now), -7));
+}
+
+type QueryPageMetrics = Omit<SearchMetrics, "ctr"> & { dimension: string; secondDimension: string };
+
+// Page is the first dimension for query-page reports. Keep each URL separate.
+export function landingOpportunities(rows: QueryPageMetrics[]) {
+  const eligible = rows.filter(row =>
+    row.impressions >= 10 && row.clicks / row.impressions <= 0.01 &&
+    row.position > 0 && keywordGroups(row.secondDimension).length > 0
+  ).sort((a, b) => b.impressions - a.impressions || a.position - b.position);
+  return {
+    snippet: eligible.filter(row => row.position <= 10),
+    ranking: eligible.filter(row => row.position > 10),
+  };
 }

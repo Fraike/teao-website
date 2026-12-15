@@ -1,3 +1,4 @@
+import HomeLoading from "@/components/home/HomeLoading";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HeroSection } from "@/components/home/hero-section";
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
     "glove box damper manufacturer",
     "axial damper",
     "barrel damper",
-    "linear motion damper",
+    "hinge damper",
     "custom damper manufacturer",
     "latch mechanism supplier",
     "China damper manufacturer",
@@ -82,7 +83,7 @@ export default function Home() {
   const geoFaq = getHomeCopy("en").geoFaq;
 
   return (
-    <>
+    <Suspense fallback={<HomeLoading />}>
       <JsonLdScript data={websiteSchema()} />
       <JsonLdScript data={faqPageSchema(geoFaq.questions)} />
       <HeroSection />
@@ -96,6 +97,6 @@ export default function Home() {
       <NewsSection />
       <GeoFaqSection />
       <CTASection />
-    </>
+    </Suspense>
   );
 }

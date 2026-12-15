@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | TEAO",
+  title: "Privacy Policy",
   description: "Privacy Policy for TEAO inquiry submissions and business contact information.",
   alternates: {
     canonical: "/privacy-policy",
@@ -10,6 +10,10 @@ export const metadata: Metadata = {
 };
 
 const sections = [
+  {
+    title: "Privacy Preferences and Analytics",
+    body: "We store your privacy preferences in this browser for 180 days. Optional analytics starts only after you accept it and measures page views, website interactions and inquiry referral sources using session storage. You can decline analytics, or withdraw permission through Privacy Settings in the footer. Withdrawing clears the optional session identifiers in this browser. Inquiry forms use Cloudflare Turnstile for abuse protection and receipt verification. Plausible analytics, when configured, follows your analytics choice.",
+  },
   {
     title: "Information We Collect",
     body: "When you submit an inquiry, we collect the contact and project information you provide, such as name, company, email, phone, country, product interest, annual volume and message contents.",
@@ -42,8 +46,8 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-[#6B7280] lg:text-base">
-            This policy explains how TEAO handles information submitted through website inquiry forms.
-            Last updated: May 22, 2026.
+            This policy explains how TEAO handles inquiry information, browser storage and optional website analytics.
+            Last updated: December 14, 2026.
           </p>
 
           <div className="mt-8 space-y-6">

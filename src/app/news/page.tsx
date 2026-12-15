@@ -1,3 +1,4 @@
+import { withGuideCopy } from "@/lib/growth-content";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
@@ -53,7 +54,7 @@ export default async function NewsPage() {
     .from(news)
     .orderBy(desc(news.publishedAt))
     .all();
-  const articles = rows.filter((n) => Boolean(n.isPublished));
+  const articles = rows.filter((n) => Boolean(n.isPublished)).map(withGuideCopy);
 
   const newsItems = articles.map((a) => ({
     name: a.title,
@@ -72,6 +73,7 @@ export default async function NewsPage() {
         <div className="shell">
           <Reveal>
             <SectionHead
+              as="h1"
               eyebrow="News"
               title="Company news and engineering updates."
               description="Stay updated with TEAO's latest developments, quality initiatives and technical resources."

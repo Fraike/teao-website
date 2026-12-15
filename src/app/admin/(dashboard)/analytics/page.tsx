@@ -12,10 +12,12 @@ const eventLabels: Record<string, string> = {
   search_open: "打开搜索",
   search_result_click: "搜索结果点击",
   form_submit: "表单提交",
+  inquiry_saved: "询盘已入库",
   form_save_failed: "表单保存失败",
 };
 
 const sourceLabels: Record<string, string> = {
+  comparison: "产品对比",
   header: "顶部导航",
   product_detail: "产品详情页",
   category_selection: "分类页选型区",
@@ -45,12 +47,24 @@ export default async function AnalyticsDashboard() {
   // Last 7 days
   const [weekPV] = await db.select({ count: sql<number>`count(*)` }).from(analyticsEvents)
     .where(sql`event = 'page_view' AND created_at >= ${last7d}`).all();
-  const [weekFS] = await db.select({ count: sql<number>`count(*)` }).from(contactInquiries)
+  const [weekFS] = await db.select({ count: sql<number>`count(*)`, valid: sql<number>`sum(quality = 'valid')` }).from(contactInquiries)
     .where(sql`created_at >= ${last7d}`).all();
 
   const weekPageViews = weekPV?.count ?? 0;
   const weekFormSubmits = weekFS?.count ?? 0;
-  const convRate = weekPageViews > 0 ? ((weekFormSubmits / weekPageViews) * 100).toFixed(1) : "0.0";
+  const { rows: [sessions] } = await db.$client.execute({
+    sql: `SELECT COUNT(*) AS visits, SUM(saved) AS converted FROM (
+      SELECT session_id, MAX(event = 'inquiry_saved') AS saved
+      FROM analytics_events
+      WHERE created_at >= ? AND event IN ('page_view', 'inquiry_saved')
+        AND session_id NOT IN ('', 'server', 'unknown')
+      GROUP BY session_id HAVING MAX(event = 'page_view') = 1
+    )`,
+    args: [last7d],
+  });
+  const visits = Number(sessions.visits);
+  const converted = Number(sessions.converted ?? 0);
+  const convRate = visits ? (100 * converted / visits).toFixed(1) + "%" : "—";
 
   // Top products by clicks (last 30 days)
   const topProducts = await db.select({
@@ -118,7 +132,7 @@ export default async function AnalyticsDashboard() {
         <StatCard label="事件总数" value={totalEvents.toLocaleString("zh-CN")} />
         <StatCard label="页面浏览量" value={totalPageViews.toLocaleString("zh-CN")} subtitle="累计" />
         <StatCard label="独立会话数" value={totalSessions.toLocaleString("zh-CN")} />
-        <StatCard label="询盘转化率" value={`${convRate}%`} subtitle={`近 7 天 ${weekFormSubmits} 次提交 / ${weekPageViews} 次浏览`} accent />
+        <StatCard label="询盘转化率" value={convRate} subtitle={`近 7 天已同意分析的会话中，${converted} / ${visits} 个提交成功`} accent />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-8 mb-8">
@@ -255,7 +269,8 @@ export default async function AnalyticsDashboard() {
 
       {/* Conversion Funnel */}
       <section>
-        <h2 className="text-sm font-black text-[#111827] uppercase tracking-[0.1em] mb-3">转化漏斗（近 7 天）</h2>
+        <h2 className="text-sm font-black text-[#111827] uppercase tracking-[0.1em] mb-3">访问互动与询盘（近 7 天）</h2>
+        <p className="mb-3 text-sm text-slate-600">全部入库询盘 {weekFormSubmits} 条，其中有效 {weekFS?.valid ?? 0} 条。浏览和点击仅统计同意分析的访问，按事件次数展示。会话转化率从启用入库事件后开始统计。</p>
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-6">
           <div className="flex items-end gap-4 lg:gap-8">
             {funnelSteps.map((step, i) => (

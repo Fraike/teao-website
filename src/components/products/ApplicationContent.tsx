@@ -11,11 +11,11 @@ const CONTENT: Record<string, { howUsed: string; whyChoose: string; applications
   },
   "axial-damper": {
     howUsed:
-      "Axial dampers provide controlled linear motion for push-pull and sliding applications. They are commonly used in glove box doors, center console lids, sliding storage compartments, and mechanisms requiring smooth linear deceleration.",
+      "A barrel damper can slow a grab handle as it returns to its resting position. Check the shaft profile, direction of rotation and space around the pivot.",
     whyChoose:
-      "TEAO axial dampers offer adjustable damping force with stable performance across a wide temperature range. Available in push and pull configurations with customizable stroke lengths.",
+      "Compare the specified torque ranges and confirm the opening or return time with a sample installed in your assembly.",
     applications:
-      "Glove box doors, center console lids, sliding mechanisms, armrest modules, and interior storage compartments.",
+      "Grab handles, armrests, overhead consoles and hinged storage lids.",
   },
   "glove-box-damper": {
     howUsed:

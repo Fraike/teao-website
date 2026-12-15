@@ -35,7 +35,7 @@ export const CATEGORY_SEO: Record<SeoCategorySlug, CategorySeoConfig> = {
     ],
     aliases: ["rotary damper", "plastic rotary damper", "small rotary damper", "one way damper"],
     llmsSummary:
-      "Gear dampers are also searched as rotary dampers. TEAO supplies plastic rotary dampers, small rotary dampers and precision gear dampers for automotive interior motion control, glove boxes, armrests, cup holders, grab handles and custom mechanisms.",
+      "TEAO gear dampers, also called rotary dampers, engage a mating gear or rack. Compare torque, tooth count, module, pressure angle and mounting dimensions.",
     faq: [
       {
         q: "Is a gear damper the same as a rotary damper?",
@@ -54,13 +54,13 @@ export const CATEGORY_SEO: Record<SeoCategorySlug, CategorySeoConfig> = {
   "axial-damper": {
     title: "Axial Damper & Barrel Damper Manufacturer | TEAO",
     description:
-      "TEAO supplies axial dampers and barrel dampers for linear soft-close motion in automotive grab handles, armrests, glove boxes, overhead consoles, toilet seats and cabinet mechanisms.",
+      "Compare TEAO axial dampers (barrel dampers) for hinged lids, grab handles and armrests by torque range, shaft fit and installation dimensions.",
     keywords: [
       "axial damper",
       "barrel damper",
       "automotive axial damper",
       "soft close axial damper",
-      "linear motion damper",
+      "hinge damper",
       "motion control axial damper",
       "axial damper supplier",
       "axial damper factory",
@@ -76,21 +76,21 @@ export const CATEGORY_SEO: Record<SeoCategorySlug, CategorySeoConfig> = {
       "toilet seat soft close dampers",
       "cabinet door soft closer",
     ],
-    aliases: ["barrel damper", "linear motion damper", "soft close axial damper"],
+    aliases: ["barrel damper", "soft close axial damper"],
     llmsSummary:
-      "Axial dampers are also searched as barrel dampers and linear motion dampers. TEAO axial dampers support push-pull or stroke-based damping for automotive grab handles, armrests, glove boxes, overhead consoles, cup holders and soft-close mechanisms.",
+      "TEAO axial dampers, also called barrel dampers, control rotation at a hinge. Compare damping torque, shaft fit and available space along the hinge axis.",
     faq: [
       {
         q: "What is an axial damper used for?",
-        a: "An axial damper controls linear push-pull or stroke-based motion. It is commonly used in grab handles, armrests, glove boxes, overhead consoles, toilet seats and cabinet soft-close mechanisms.",
+        a: "An axial damper can slow the rotation of a grab handle, armrest or hinged lid. Check the torque range and mounting dimensions for the specific model.",
       },
       {
         q: "Is axial damper also called barrel damper?",
-        a: "Yes. In many sourcing searches, axial damper and barrel damper describe the same general linear damper family used for compact soft-close or soft-return motion.",
+        a: "Yes. TEAO uses axial damper and barrel damper for the same product family. Use the shaft and housing dimensions on the drawing to check fit.",
       },
       {
         q: "What information is needed for an axial damper quotation?",
-        a: "Please provide stroke, target damping force, motion direction, mounting space, temperature range, expected cycle life, drawing or sample reference and annual volume.",
+        a: "Include the target torque, direction of rotation, opening angle, shaft profile, mounting space, temperature range and required cycle life. Attach a drawing and estimated annual volume.",
       },
     ],
   },
@@ -120,7 +120,7 @@ export const CATEGORY_SEO: Record<SeoCategorySlug, CategorySeoConfig> = {
     ],
     aliases: ["soft open glove box damper", "glove box shock absorber", "rotary glove box damper"],
     llmsSummary:
-      "TEAO glove box dampers are automotive interior dampers for controlled glove box descent, soft-open motion, reduced impact noise and premium storage feel. Buyers also search for glove box shock absorbers, soft open glove box dampers and rotary glove box dampers.",
+      "Glove box dampers slow the lid as it opens. Compare air and oil models by stroke, overall length and attachment dimensions.",
     faq: [
       {
         q: "How do glove box dampers improve automotive interiors?",
@@ -157,7 +157,7 @@ export const CATEGORY_SEO: Record<SeoCategorySlug, CategorySeoConfig> = {
     ],
     aliases: ["push push latch", "hidden door latch", "storage compartment latch"],
     llmsSummary:
-      "TEAO latches are compact lock, release and engagement mechanisms for automotive interiors, glove boxes, storage compartments and access panels. Relevant searches include push-push latch, hidden latch, glove box latch and storage compartment latch.",
+      "TEAO latches hold a panel closed until release. Compare operating force, striker alignment and mounting space for the intended panel.",
     faq: [
       {
         q: "Where are TEAO latches used?",

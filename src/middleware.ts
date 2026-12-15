@@ -1,6 +1,9 @@
+import { stripLocale } from "@/lib/i18n";
+import { CATEGORIES } from "@/lib/constants";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+const LOCAL_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/;
 const PROTECTED_ASSET_EXTENSIONS = /\.(?:avif|gif|jpe?g|mp4|pdf|png|svg|webm|webp)$/i;
 const PROTECTED_ASSET_PATHS = ["/images/", "/video/", "/remark/"];
 const BLOCKED_CRAWLER_PATTERNS = [
@@ -12,40 +15,17 @@ const BLOCKED_CRAWLER_PATTERNS = [
   /scrapy/i,
 ];
 
-const PRODUCT_CATEGORY_MAP: Record<string, string> = {
-  "rd-t015": "gear-damper", "rd-t001": "gear-damper", "rd-t002": "gear-damper",
-  "rd-t003": "gear-damper", "rd-t008": "gear-damper", "rd-t009": "gear-damper",
-  "rd-t010": "gear-damper", "rd-t011": "gear-damper", "rd-t015b": "gear-damper",
-  "rd-t019": "gear-damper", "rd-t021": "gear-damper", "rd-t022": "gear-damper",
-  "rd-t023": "gear-damper", "rd-t024": "gear-damper", "rd-t025": "gear-damper",
-  "rd-t028": "gear-damper", "rd-t029": "gear-damper", "rd-t036": "gear-damper",
-  "rd-t038": "gear-damper", "rd-t039": "gear-damper", "rd-t040": "gear-damper",
-  "rd-t068": "gear-damper", "rd-10": "gear-damper",
-  "rd-t012a": "axial-damper", "rd-t012b": "axial-damper", "rd-t012c": "axial-damper",
-  "rd-t012d": "axial-damper", "rd-t012e": "axial-damper", "rd-t013a": "axial-damper",
-  "rd-t013b": "axial-damper", "rd-t013c": "axial-damper", "rd-t013d": "axial-damper",
-  "rd-t013e": "axial-damper", "rd-t017": "axial-damper", "rd-t018": "axial-damper",
-  "rd-t020": "axial-damper", "rd-t101": "axial-damper", "rd-t102": "axial-damper",
-  "rd-t138": "axial-damper", "rd-t150": "axial-damper", "rd-t160": "axial-damper",
-  "rd-t170": "axial-damper",
-  "rd-v107": "glove-box-damper", "rd-v118": "glove-box-damper",
-  "rd-v109": "glove-box-damper", "rd-v126a": "glove-box-damper",
-  "rd-v126": "glove-box-damper", "rd-v127": "glove-box-damper",
-  "rd-v129": "glove-box-damper", "rd-v130": "glove-box-damper",
-  "rd-v130a": "glove-box-damper",
-  "rd-01": "latch", "rd-02": "latch", "rd-03": "latch",
-  "rd-08": "latch", "rd-09": "latch", "rd-11": "latch",
-  "rd-12": "latch", "rd-18": "latch",
-  "rd-t180": "other", "rd-t180a": "other", "rd-t181": "other",
-  "rd-t182": "other", "rd-t216": "other", "rd-13": "other",
-  "rd-15": "other", "rd-tr01a": "other", "rd-tr01": "other",
-  "rd-tr02": "other", "rd-tr05": "other", "rd-v112": "other",
-};
-
 function getAllowedRefererHosts(request: NextRequest) {
   const currentHost = request.nextUrl.host;
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://teao-damper.com";
   const hosts = new Set([currentHost, "localhost:3000", "localhost:3001"]);
+
+  // Next normalizes loopback IPs to localhost, while browsers keep the original host.
+  const localHost = request.headers.get("host");
+  if (request.nextUrl.hostname === "localhost" && localHost &&
+      LOCAL_HOST.test(localHost)) {
+    hosts.add(localHost);
+  }
 
   try {
     const siteHost = new URL(configuredSiteUrl).host;
@@ -98,25 +78,36 @@ export function middleware(request: NextRequest) {
     return new NextResponse("Asset hotlinking is not allowed.", { status: 403 });
   }
 
-  // /news/slug → /news/slug.html
-  if (pathname.startsWith("/news/") && !pathname.endsWith(".html")) {
-    return NextResponse.redirect(new URL(`${pathname}.html`, request.url), 301);
+  // Middleware needs an absolute URL. Never use the upstream origin for public redirects.
+  const { search, searchParams } = request.nextUrl;
+  const { locale, path } = stripLocale(pathname);
+  let target: string | undefined;
+  if (/^\/(?:ja\/|de\/)?news\/[^/]+$/.test(pathname) && !pathname.endsWith(".html")) {
+    target = pathname + ".html" + search;
+  } else if (pathname === "/latches") {
+    target = "/latch" + search;
+  } else if (locale !== "en" && searchParams.has("page") &&
+      (path === "/products" || CATEGORIES.some(({ slug }) => path === "/" + slug))) {
+    // The Japanese and German catalogs display all models on one page.
+    const remaining = new URLSearchParams(searchParams);
+    remaining.delete("page");
+    target = pathname + (remaining.size ? "?" + remaining : "");
+  } else if (pathname === "/products" && searchParams.has("category")) {
+    const category = CATEGORIES.find((c) => c.slug === searchParams.get("category"));
+    const remaining = new URLSearchParams(searchParams);
+    remaining.delete("category");
+    target = "/" + (category?.slug ?? "products") + (remaining.size ? "?" + remaining : "");
+  }
+  if (target) {
+    const host = request.headers.get("host") ?? "";
+    const local = LOCAL_HOST.test(host) && LOCAL_HOST.test(request.headers.get("x-forwarded-host") ?? host) && request.nextUrl.protocol === "http:";
+    const origin = local ? `http://${host}` : process.env.NEXT_PUBLIC_SITE_URL || "https://teao-damper.com";
+    return NextResponse.redirect(new URL(target, origin), 301);
   }
 
-  if (/^\/(?:ja|de)\/news\//.test(pathname) && !pathname.endsWith(".html")) {
-    return NextResponse.redirect(new URL(`${pathname}.html`, request.url), 301);
-  }
-
-  // /products/slug -> canonical legacy /category/slug product URL
-  if (pathname.startsWith("/products/")) {
-    const slug = pathname.split("/").pop() || "";
-    const category = PRODUCT_CATEGORY_MAP[slug];
-    if (category) {
-      return NextResponse.redirect(new URL(`/${category}/${slug}`, request.url), 301);
-    }
-  }
-
-  return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.set("x-teao-lang", pathname.startsWith("/admin") ? "zh-CN" : locale);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

@@ -10,6 +10,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://teao-damper.com";
 
   const staticRoutes = [
+    ...["selection-guide", "glossary", "compare"].map(path => ({
+      url: `${baseUrl}/${path}`, changeFrequency: "monthly" as const, priority: 0.7,
+    })),
     { url: baseUrl, lastModified: STATIC_LAST_MODIFIED, changeFrequency: "weekly" as const, priority: 1 },
     { url: `${baseUrl}/about`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: "monthly" as const, priority: 0.9 },
     { url: `${baseUrl}/about/teao-damper-manufacturer`, lastModified: STATIC_LAST_MODIFIED, changeFrequency: "monthly" as const, priority: 0.6 },
@@ -40,12 +43,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const catRows = await db.select().from(categories).all();
-  const categoryRoutes = catRows.map((c) => ({
-    url: `${baseUrl}/${c.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly" as const,
-    priority: 0.8 as const,
-  }));
+  const categoryRoutes = catRows.flatMap((c) =>
+    [`/${c.slug}`, ...SUPPORTED_LOCALES.map((locale) => withLocale(`/${c.slug}`, locale))].map((path) => ({
+      url: baseUrl + path,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+  );
 
   const productRows = await db
     .select({ slug: products.slug, category: products.category, updatedAt: products.updatedAt })
